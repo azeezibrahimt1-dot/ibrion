@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brainbox Player</title>
+<link rel="manifest" href="player-manifest.json">
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  header { padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  label, button { background: #0284c7; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 15px; }
+  iframe { flex: 1; border: 0; background: #fff; }
+  #msg { padding: 0 10px 8px; color: #fca5a5; }
+</style>
+</head>
+<body>
+<header>
+  <b>Brainbox Player</b>
+  <label>Open .box<input id="file" type="file" hidden></label>
+  <button id="again">Run last</button>
+</header>
+<div id="msg">Only open files from people you trust.</div>
+<iframe id="app" sandbox="allow-scripts allow-forms"></iframe>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const engine = fetch("ibrion-browser.js").then((r) => { if (!r.ok) throw new Error("missing"); return r.text(); });
+  engine.catch(() => { $("msg").textContent = "Could not load the Ibrion engine. Open the player from a web address."; });
+  async function run(source) {
+    const js = (await engine).replace(/<\/script/gi, "<\\/script");
+    const code = JSON.stringify(source).replace(/</g, "\\u003c");
+    // the app runs in a locked box: it cannot read the player's own storage
+    $("app").srcdoc = '<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body><script>' + js +
+      '<\/script><script>try { Ibrion.run(' + code + '); } catch (e) { document.body.textContent = "Error: " + e.message; }<\/script>';
+  }
+  $("file").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const source = await f.text();
+    try { localStorage.setItem("last-box", source); } catch (err) {}
+    run(source);
+    e.target.value = "";
+  };
+  $("again").onclick = () => {
+    let s = null;
+    try { s = localStorage.getItem("last-box"); } catch (err) {}
+    if (s) run(s); else $("msg").textContent = "No file opened yet.";
+  };
+  if (navigator.serviceWorker) navigator.serviceWorker.register("player-sw.js").catch(() => {});
+</script>
+</body>
+</html>
