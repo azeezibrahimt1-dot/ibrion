@@ -1,0 +1,1 @@
+ERROR: [Line 2] 'x' cannot be both 'share' and 'private'

@@ -1,0 +1,4 @@
+I ibrion I
+strict
+x: number = 1
+print x

@@ -1,0 +1,1 @@
+ERROR: [Line 1] Cannot find package 'nothere' (expected packages/nothere/package.box)

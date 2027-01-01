@@ -1,0 +1,5 @@
+I ibrion and share I
+collect text city "City?"
+fn place() -> text {
+  return "Lives in {city}"
+}

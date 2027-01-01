@@ -1,0 +1,33 @@
+I ibrion I
+app "Controls Test"
+
+screen Home {
+  state x = 50
+  state y = 50
+  state jx = 0
+  state jy = 0
+  state firing = false
+  state turn = 0
+  state frame = 0
+
+  every 0.03 {
+    x += jx * 2
+    y += jy * 2
+    if firing { turn += 12 }
+    if jx != 0 or jy != 0 { frame += 0.3 }
+  }
+
+  canvas {
+    camera x, y
+    rect -100, -100, 300, 300 color black
+    for i in 0 to 8 { circle i * 30 - 60, 20, 4 color white }
+    sprite "images/hero.png", x - 6, y - 6, 12, 12 frame frame of 1 rotate turn
+    camera 50, 50
+    label 50, 8, "x {round(x, 0)}  y {round(y, 0)}" color white
+  }
+
+  row gap 16 {
+    joystick jx, jy
+    button "SPIN" background red on press { firing = true } on release { firing = false }
+  }
+}

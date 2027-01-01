@@ -1,0 +1,20 @@
+I ibrion I
+app "Video Call"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+screen Home {
+  state me = ""
+  state friend = ""
+
+  input me placeholder "My name"
+  button "Go online" on tap { cloud.listen(me) }
+  input friend placeholder "Friend's name"
+  button "Call" on tap { cloud.videoCall(friend) }
+  text "Call: {cloud.callStatus()}" size 22 bold
+  if cloud.callStatus() == "incoming" {
+    text "{cloud.caller()} is calling you" size 22
+    button "Pick up" on tap { cloud.answer() }
+  }
+  callvideo
+  button "Hang up" on tap { cloud.hangup() }
+}

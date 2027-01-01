@@ -1,0 +1,142 @@
+I ibrion I
+app "AfriGig"
+
+table Orders {
+  id: number
+  gig: text
+  freelancer: text
+  price: number
+  buyer: text
+  brief: text
+  status: text
+}
+
+!gigs = [
+  { id: 1, title: "Fix HTML, CSS & Mobile Layout Bugs in 48 Hours", category: "Web Dev", freelancer: "Tunde O.", country: "Nigeria", delivery: "2 days", price: 45 },
+  { id: 2, title: "Build a Clean Responsive Landing Page", category: "Web Dev", freelancer: "Amaka E.", country: "Nigeria", delivery: "4 days", price: 120 },
+  { id: 3, title: "Design a Modern SaaS Dashboard UI in Figma", category: "UI/UX", freelancer: "Kwame B.", country: "Ghana", delivery: "3 days", price: 95 },
+  { id: 4, title: "Write High-Converting Landing Page Copy", category: "Copywriting", freelancer: "Amina W.", country: "Kenya", delivery: "2 days", price: 60 }
+]
+
+fn matches(query: text, cat: text) -> list {
+  found = []
+  q = lower(query)
+  for g in gigs {
+    words = lower("{g.title} {g.freelancer} {g.country}")
+    if (cat == "All" or g.category == cat) and contains(words, q) {
+      found.add(g)
+    }
+  }
+  return found
+}
+
+fn gigsWithId(gigId: number) -> list {
+  found = []
+  for g in gigs {
+    if g.id == gigId {
+      found.add(g)
+    }
+  }
+  return found
+}
+
+widget StatusButtons(orderId: number) {
+  column gap 6 {
+    row gap 6 {
+      button "Fund Escrow" on tap { update Orders where id == orderId { status: "funded" } }
+      button "Deliver" on tap { update Orders where id == orderId { status: "delivered" } }
+    }
+    row gap 6 {
+      button "Complete" on tap { update Orders where id == orderId { status: "completed" } }
+      button "Flag for Human Review" on tap { update Orders where id == orderId { status: "needs review" } }
+    }
+  }
+}
+
+screen Home {
+  state query = ""
+  state cat = "All"
+
+  column padding 4aw gap 12 background #0F172A {
+    text "AfriGig" size 28 bold color #10B981
+    button "Orders & Appeals" on tap { go Tracker }
+    text "Hire Vetted African Talent — Zero Unfair Bans" size 22 bold color #F1F5F9 center
+    text "Milestone-protected orders and human-reviewed appeals. No sudden algorithmic lockouts." color #94A3B8 center
+
+    input query placeholder "Search gigs, names or countries..."
+    row gap 6 {
+      button "All" on tap { cat = "All" }
+      button "Web Dev" on tap { cat = "Web Dev" }
+    }
+    row gap 6 {
+      button "UI/UX" on tap { cat = "UI/UX" }
+      button "Copywriting" on tap { cat = "Copywriting" }
+    }
+    text "Category: {cat}" color #94A3B8
+
+    if len(matches(query, cat)) == 0 {
+      text "No gigs match your search." color #94A3B8
+    }
+    list matches(query, cat) as g {
+      column padding 16 gap 8 background #1E293B {
+        text "{g.category} • Human Verified" size 13 bold color #10B981
+        text g.title size 18 bold color #F1F5F9
+        text "{g.freelancer} ({g.country}) • Delivers in {g.delivery}" color #94A3B8
+        text "${g.price}" size 20 bold color #10B981
+        button "Order Now" background #10B981 color #052E16 on tap { go OrderForm(gigId: g.id) }
+      }
+    }
+  }
+}
+
+screen OrderForm(gigId: number) {
+  state buyer = ""
+  state brief = ""
+
+  column padding 4aw gap 12 background #0F172A {
+    text "Place Order" size 24 bold color #F1F5F9
+    list gigsWithId(gigId) as g {
+      column gap 4 {
+        text g.title bold color #F1F5F9
+        text "By {g.freelancer} • ${g.price}" color #94A3B8
+      }
+    }
+    input buyer placeholder "Your name or business"
+    input brief placeholder "Describe what you need delivered..."
+    button "Submit Order Request" background #10B981 color #052E16 on tap {
+      if trim(buyer) == "" or trim(brief) == "" {
+        toast "Fill in both boxes"
+      } else {
+        for g in gigs {
+          if g.id == gigId {
+            save Orders { gig: g.title, freelancer: g.freelancer, price: g.price, buyer: trim(buyer), brief: trim(brief), status: "requested" }
+          }
+        }
+        go Tracker
+      }
+    }
+    button "Cancel" on tap { go Home }
+  }
+}
+
+screen Tracker {
+  state orders = find Orders order by id desc
+
+  column padding 4aw gap 12 background #0F172A {
+    text "Order & Fair-Review Tracker" size 22 bold color #F1F5F9
+    text "Simulate an order moving through escrow, or flag it for human review instead of auto-banning." color #94A3B8
+    button "Browse Gigs" on tap { go Home }
+    if len(orders) == 0 {
+      text "No orders yet. Place one from Browse Gigs." color #94A3B8
+    }
+    list orders as o {
+      column padding 16 gap 8 background #1E293B {
+        text o.gig bold color #F1F5F9
+        text "Buyer: {o.buyer} • Freelancer: {o.freelancer} • ${o.price}" color #94A3B8
+        text "Brief: {o.brief}" color #94A3B8
+        text upper(o.status) bold color #38BDF8
+        StatusButtons(o.id)
+      }
+    }
+  }
+}

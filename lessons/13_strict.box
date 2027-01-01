@@ -1,0 +1,7 @@
+I ibrion and strict I
+# Lesson 13: 'strict' in the header means every variable and function needs types
+fn add(a: number, b: number) -> number {
+  return a + b
+}
+x: number = add(2, 3)
+print x

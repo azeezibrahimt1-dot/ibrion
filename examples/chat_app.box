@@ -1,0 +1,87 @@
+I ibrion I
+app "Ibrion Chat"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+routes {
+  home: Home
+  people: People
+  chat: Chat
+}
+
+screen Home {
+  state email = ""
+  state password = ""
+  state name = ""
+
+  text "Ibrion Chat" size 26 bold
+  input email placeholder "Email"
+  input password placeholder "Password" hidden
+  input name placeholder "Your name (first time)"
+  button "Log in" on tap {
+    try {
+      if cloud.login(trim(email), password) != none {
+        cloud.enablePush()
+        if trim(name) != "" {
+          try { cloud.save("profiles", { name: trim(name) }) } catch {
+          }
+        }
+        go People(rows: cloud.find("profiles", "name", 100))
+      }
+    } catch e { toast "{e}" }
+  }
+  button "Sign up" on tap {
+    try {
+      cloud.signup(trim(email), password)
+      toast "Confirm your email, then log in"
+    } catch e { toast "{e}" }
+  }
+}
+
+screen People(rows: list) {
+  text "People" size 22 bold
+  list rows as p {
+    if p.id != cloud.myId() {
+      button "{p.name}" on tap { go Chat(them: p.id, name: p.name) }
+    }
+  }
+}
+
+screen Chat(them: text, name: text) {
+  state me = cloud.myId()
+  state room = ""
+  state rows = []
+  state message = ""
+  state loaded = false
+
+  every 1 {
+    if not loaded {
+      loaded = true
+      if me < them { room = "{me}_{them}" } else { room = "{them}_{me}" }
+      try { rows = reverse(cloud.find("messages", "-id", 200, { chat: room })) } catch e { toast "{e}" }
+    }
+  }
+
+  receive "chat:{them}:{cloud.myId()}" as ping {
+    try { rows = reverse(cloud.find("messages", "-id", 200, { chat: room })) } catch e { toast "{e}" }
+  }
+
+  text "{name}" size 22 bold
+  list rows as m {
+    if m.sender == me {
+      text "Me: {m.body}" color blue
+    } else {
+      text "{name}: {m.body}"
+    }
+  }
+  input message placeholder "Message"
+  button "Send" on tap {
+    if trim(message) != "" {
+      try {
+        cloud.save("messages", { receiver: them, body: trim(message) })
+        message = ""
+        cloud.send("chat:{me}:{them}", { new: true })
+        rows = reverse(cloud.find("messages", "-id", 200, { chat: room }))
+      } catch e { toast "{e}" }
+    }
+  }
+}

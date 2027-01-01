@@ -1,0 +1,2 @@
+print repeat("ab", 3)
+print repeat("-", 0) + "|"

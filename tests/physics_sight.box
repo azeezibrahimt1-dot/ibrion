@@ -1,0 +1,13 @@
+let walls = [ { x: 0, y: 90, w: 100, h: 10 }, { x: 50, y: 40, w: 4, h: 40 } ]
+print canSee(10, 60, 90, 60, walls)
+print canSee(10, 20, 90, 20, walls)
+print raycast(10, 60, 0, walls, 100)
+print raycast(10, 20, 0, walls, 100)
+let ball = { x: 10, y: 0, w: 4, h: 4, vx: 0, vy: 0 }
+for i in 1 to 60 {
+  ball = physics(ball, walls, 1, 0)
+}
+print ball.y
+print ball.ground
+let fast = physics({ x: 30, y: 50, w: 4, h: 4, vx: 80, vy: 0 }, walls, 0, 0)
+print fast.x

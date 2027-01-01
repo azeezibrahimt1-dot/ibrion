@@ -1,0 +1,89 @@
+I ibrion I
+app "Tower Battle 3D"
+
+screen Home {
+  state gold = 30
+  state my = 100
+  state foe = 100
+  state clock = 0
+  state mine = []
+  state enemy = []
+  state scene = []
+
+  every 0.2 {
+    if my > 0 and foe > 0 {
+      clock += 1
+      gold += 1
+      if clock % 12 == 0 {
+        enemy = enemy + [[(clock / 12) % 3 * 3 - 3, 22]]
+      }
+      let left = []
+      let hit = []
+      for u in mine {
+        let z = u[1] + 0.5
+        let alive = true
+        for e in enemy {
+          if alive and e[0] == u[0] and abs(e[1] - z) < 1 and not (e in hit) {
+            hit = hit + [e]
+            alive = false
+          }
+        }
+        if alive {
+          if z >= 22 {
+            foe -= 10
+          } else {
+            left = left + [[u[0], z]]
+          }
+        }
+      }
+      let coming = []
+      for e in enemy {
+        if not (e in hit) {
+          if e[1] <= 4 {
+            my -= 10
+          } else {
+            coming = coming + [[e[0], e[1] - 0.3]]
+          }
+        }
+      }
+      mine = left
+      enemy = coming
+      let things = [[0, 24, 4, max(foe, 1) / 20, 2, "#DC2626"], [-6, 4, 2, max(my, 1) / 25, 2, "#2563EB"]]
+      for u in mine {
+        things = things + [[u[0], u[1], 1, 1.5, 0.5, "#1D4ED8", "person"]]
+      }
+      for e in enemy {
+        things = things + [[e[0], e[1], 1, 1.5, 0.5, "#B91C1C", "person"]]
+      }
+      scene = things
+    }
+  }
+
+  text "Your tower {my}   Enemy {foe}   Gold {gold}"
+  if foe <= 0 { text "YOU WIN!" size 28 bold }
+  if my <= 0 { text "You lost" size 28 bold }
+  canvas background #7DD3FC {
+    world scene, 0, -2, 0
+  }
+  text "Send a soldier (20 gold)"
+  row {
+    button "Left" on tap {
+      if gold >= 20 {
+        gold -= 20
+        mine = mine + [[-3, 5]]
+      }
+    }
+    button "Middle" on tap {
+      if gold >= 20 {
+        gold -= 20
+        mine = mine + [[0, 5]]
+      }
+    }
+    button "Right" on tap {
+      if gold >= 20 {
+        gold -= 20
+        mine = mine + [[3, 5]]
+      }
+    }
+  }
+}

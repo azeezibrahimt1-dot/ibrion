@@ -1,0 +1,5 @@
+a = 1
+x = if a > 1 { "big" } elif a == 1 { "one" } else { "small" }
+print x
+print if a == 2 { "two" } else { "not two" }
+print 10 + if a == 1 { 5 } else { 0 }

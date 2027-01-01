@@ -1,0 +1,18 @@
+# calc(...) follows the rules of maths: brackets, then powers, then times and divide, then plus and minus
+print calc(2 + 3 * 4 - (2 ** 2))
+print calc(2 + 3 * 4)
+print calc((2 + 3) * 4)
+print calc(-2 ** 2)
+print calc((-2) ** 2)
+print calc(2 ** 3 ** 2)
+print calc(2 ** -1)
+print calc(10 ÷ 4)
+print calc(10 / 4)
+print calc(6 × 7)
+print calc(7 % 4 + 1)
+print calc(100 - 30 - 20)
+print calc(2 * 3 ** 2)
+x = 5
+print calc(x ** 2 + 1)
+print calc(sqrt(2 ** 4) + 1)
+print "inside text: {calc(1 + 2 ** 3)}"

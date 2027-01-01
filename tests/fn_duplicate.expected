@@ -1,0 +1,1 @@
+ERROR: [Line 4] Function 'f' is already declared. Use a different name.

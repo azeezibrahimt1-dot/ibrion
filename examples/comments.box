@@ -1,0 +1,16 @@
+I ibrion I
+app "Comments"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+screen Home {
+  state post = 1
+  state rows = []
+  button "Load comments for post 1" on tap {
+    try {
+      rows = cloud.find("comments", "-id", 20, { post_id: post })
+    } catch e { toast "{e}" }
+  }
+  list rows as r {
+    text "{r.body}"
+  }
+}

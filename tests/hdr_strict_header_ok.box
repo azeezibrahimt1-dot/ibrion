@@ -1,0 +1,5 @@
+I ibrion bare and strict and share I
+fn add(a: number, b: number) -> number {
+  return a + b
+}
+x: number = add(1, 2)

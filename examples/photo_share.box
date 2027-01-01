@@ -1,0 +1,28 @@
+I ibrion I
+app "Photo Share"
+needs camera
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+screen Home {
+  state email = ""
+  state password = ""
+  state photo = none
+  state link = ""
+
+  input email placeholder "Email"
+  input password placeholder "Password" hidden
+  button "Log in" on tap {
+    try { cloud.login(email, password)
+      show "Logged in"
+    } catch e { show e }
+  }
+  button "Take photo" on tap { photo = camera.take() }
+  button "Choose from gallery" on tap { photo = gallery.pick() }
+  if photo != none { image photo alt "Your photo" }
+  button "Upload" on tap {
+    try { link = cloud.upload(photo)
+      show "Uploaded"
+    } catch e { show e }
+  }
+  text "{link}"
+}

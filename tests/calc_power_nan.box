@@ -1,0 +1,2 @@
+print calc(2 ** 2)
+print calc((-8) ** (1 ÷ 3))

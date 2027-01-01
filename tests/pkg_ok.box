@@ -1,0 +1,4 @@
+import pkg boxmaps
+import pkg boxmaps.extra
+print boxmaps.plotArea(4)
+extra.hello()

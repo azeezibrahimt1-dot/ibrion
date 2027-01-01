@@ -1,0 +1,11 @@
+get = 5
+!table = "wood"
+text: text = "Ade"
+print {get}
+print {get} + 1
+get = {get} + 10
+print {get}, {table}, {text}
+print "{get} {table}"
+for i in 1, 2 {
+  print {get} * i
+}

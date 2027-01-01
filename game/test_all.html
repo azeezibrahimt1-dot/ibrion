@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ibrion Test</title>
+  <style>
+    label { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+    input[type=checkbox] { width: 20px; height: 20px; }
+    input[type=checkbox].ib-switch { appearance: none; -webkit-appearance: none; width: 44px; height: 24px; border-radius: 12px; background: #94a3b8; position: relative; }
+    input.ib-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+    input.ib-switch:checked { background: #10b981; }
+    input.ib-switch:checked::after { left: 22px; }
+    select { font-size: 16px; padding: 8px; border-radius: 6px; }
+    #ib-tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #e2e8f0; padding: 6px; gap: 6px; }
+    #ib-tabs button { flex: 1; }
+    #ib-tabs button.ib-on { font-weight: bold; border-bottom: 3px solid #10b981; }
+    #app { padding-bottom: 70px; }
+    a { font-size: 17px; }
+    @keyframes ib-fade { from { opacity: 0; } }
+    @keyframes ib-slide { from { transform: translateX(-100%); } }
+    @keyframes ib-pulse { 50% { transform: scale(1.08); } }
+    @keyframes ib-bounce { 50% { transform: translateY(-10px); } }
+    @keyframes ib-spin { to { transform: rotate(360deg); } }
+    body.ib-dark { background: #0f172a; color: #f1f5f9; }
+    body.ib-dark input, body.ib-dark select, body.ib-dark button { background-color: #1e293b; color: #f1f5f9; border-color: #475569; }
+    body.ib-dark #ib-tabs { background: #020617; }
+    body { font-family: system-ui, sans-serif; padding: 24px; max-width: 480px; margin: auto; }
+    button { padding: 10px 16px; font-size: 16px; border-radius: 8px; border: 1px solid #ccc; cursor: pointer; }
+    button:hover { background: #f0f0f0; }
+    p { font-size: 18px; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    function __load(key, def) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw !== null) {
+          const v = JSON.parse(raw);
+          if (def === null || typeof v === typeof def) return v;
+        }
+      } catch (e) {}
+      return def;
+    }
+    function __save(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+    function __show(v) {
+  if (v === null || v === undefined) return "none";
+  if (typeof v === "function" || (v && v.kind === "function" && v.node)) return "<function>";
+  if (Array.isArray(v)) return "[" + v.map(__show).join(", ") + "]";
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+function __typeName(v) {
+  if (v === null || v === undefined) return "none";
+  if (typeof v === "function" || (v && v.kind === "function" && v.node)) return "function";
+  if (Array.isArray(v)) return "list";
+  if (typeof v === "string") return "text";
+  if (typeof v === "boolean") return "bool";
+  if (typeof v === "number") return "number";
+  return "map";
+}
+function __deepEq(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || a === undefined || b === undefined) return false;
+  if (typeof a !== "object" || typeof b !== "object") return false;
+  if (a.kind === "function" || b.kind === "function") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!__deepEq(a[i], b[i])) return false;
+    return true;
+  }
+  const ka = Object.keys(a), kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) {
+    if (!Object.prototype.hasOwnProperty.call(b, k) || !__deepEq(a[k], b[k])) return false;
+  }
+  return true;
+}
+function __cmp(a, b) {
+  if (a === null || a === undefined) return (b === null || b === undefined) ? 0 : 1;
+  if (b === null || b === undefined) return -1;
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  const x = String(a), y = String(b);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+    const __raycast = function (x, y, angle, walls, range) {
+    const dx = Math.cos(angle * Math.PI / 180), dy = Math.sin(angle * Math.PI / 180);
+    let best = range;
+    for (const b of walls) {
+      if (!b || [b.x, b.y, b.w, b.h].some((v) => typeof v !== "number")) throw new Error("a wall is a map like { x: 0, y: 0, w: 10, h: 10 }");
+      let near = 0, far = best, hit = true;
+      for (const [from, dir, low, high] of [[x, dx, b.x, b.x + b.w], [y, dy, b.y, b.y + b.h]]) {
+        if (Math.abs(dir) < 1e-9) { if (from < low || from > high) hit = false; continue; }
+        const a = (low - from) / dir, c = (high - from) / dir;
+        near = Math.max(near, Math.min(a, c));
+        far = Math.min(far, Math.max(a, c));
+      }
+      if (hit && near <= far) best = near;
+    }
+    return best;
+  };
+const __canSee = function (x1, y1, x2, y2, walls) {
+    for (const b of walls) {
+      if (!b || [b.x, b.y, b.w, b.h].some((v) => typeof v !== "number")) throw new Error("a wall is a map like { x: 0, y: 0, w: 10, h: 10 }");
+      let near = 0, far = 1, hit = true;
+      for (const [from, dir, low, high] of [[x1, x2 - x1, b.x, b.x + b.w], [y1, y2 - y1, b.y, b.y + b.h]]) {
+        if (Math.abs(dir) < 1e-9) { if (from < low || from > high) hit = false; continue; }
+        const a = (low - from) / dir, c = (high - from) / dir;
+        near = Math.max(near, Math.min(a, c));
+        far = Math.min(far, Math.max(a, c));
+      }
+      if (hit && near <= far) return false;
+    }
+    return true;
+  };
+const __physics = function (body, walls, gravity, bounce) {
+    if ([body.x, body.y, body.w, body.h, body.vx, body.vy].some((v) => typeof v !== "number")) throw new Error("a body is a map with numbers x, y, w, h, vx and vy");
+    let x = body.x, y = body.y, vx = body.vx, vy = body.vy + gravity, ground = false;
+    const w = body.w, h = body.h;
+    let nx = x + vx;
+    for (const b of walls) {
+      if (y >= b.y + b.h || y + h <= b.y) continue;
+      if (vx > 0 && x + w <= b.x && nx + w > b.x) { nx = b.x - w; vx = -body.vx * bounce; }
+      else if (vx < 0 && x >= b.x + b.w && nx < b.x + b.w) { nx = b.x + b.w; vx = -body.vx * bounce; }
+    }
+    x = nx;
+    let ny = y + vy;
+    const fall = vy;
+    for (const b of walls) {
+      if (x >= b.x + b.w || x + w <= b.x) continue;
+      if (fall > 0 && y + h <= b.y && ny + h > b.y) {
+        ny = b.y - h;
+        vy = -fall * bounce;
+        if (Math.abs(vy) <= Math.abs(gravity) * 2) vy = 0;
+        ground = true;
+      } else if (fall < 0 && y >= b.y + b.h && ny < b.y + b.h) { ny = b.y + b.h; vy = -fall * bounce; }
+    }
+    return Object.assign({}, body, { x: x, y: ny, vx: vx, vy: vy, ground: ground });
+  };
+const __hits = function (ax, ay, aw, ah, bx, by, bw, bh) {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  };
+const __abs = function (x) { return Math.abs(x); };
+const __round = function (x, places) {
+    if (places !== undefined && (!Number.isInteger(places) || places < 0 || places > 10)) throw new Error("'round' places must be a whole number from 0 to 10");
+    const p = Math.pow(10, places === undefined ? 0 : places);
+    return Math.round(x * p) / p;
+  };
+const __floor = function (x) { return Math.floor(x); };
+const __ceil = function (x) { return Math.ceil(x); };
+const __sqrt = function (x) {
+    if (x < 0) throw new Error("'sqrt' needs a number that is 0 or more");
+    return Math.sqrt(x);
+  };
+const __sin = function (x) {
+    return Math.sin(x);
+  };
+const __cos = function (x) {
+    return Math.cos(x);
+  };
+const __tan = function (x) {
+    return Math.tan(x);
+  };
+const __ln = function (x) {
+    if (x <= 0) throw new Error("'ln' needs a number above 0");
+    return Math.log(x);
+  };
+const __log10 = function (x) {
+    if (x <= 0) throw new Error("'log10' needs a number above 0");
+    return Math.log10(x);
+  };
+const __power = function (x, y) { return Math.pow(x, y); };
+const __min = function (a, b) {
+    const xs = b === undefined ? a : [a, b];
+    if (!Array.isArray(xs) || xs.length === 0 || xs.some(function (n) { return typeof n !== "number"; })) throw new Error("'min' needs two numbers, or a list of numbers that is not empty");
+    return Math.min.apply(null, xs);
+  };
+const __max = function (a, b) {
+    const xs = b === undefined ? a : [a, b];
+    if (!Array.isArray(xs) || xs.length === 0 || xs.some(function (n) { return typeof n !== "number"; })) throw new Error("'max' needs two numbers, or a list of numbers that is not empty");
+    return Math.max.apply(null, xs);
+  };
+const __sum = function (list) {
+    let total = 0;
+    for (const n of list) {
+      if (typeof n !== "number") throw new Error("'sum' needs a list of numbers, but found " + __typeName(n));
+      total += n;
+    }
+    return total;
+  };
+const __random = function (a, b) {
+    if (a === undefined) return Math.random();
+    if (b === undefined) { b = a; a = 1; }
+    if (!Number.isInteger(a) || !Number.isInteger(b) || b < a) throw new Error("'random' needs whole numbers: random(6) is 1 to 6, random(5, 10) is 5 to 10");
+    return a + Math.floor(Math.random() * (b - a + 1));
+  };
+const __upper = function (t) { return t.toUpperCase(); };
+const __lower = function (t) { return t.toLowerCase(); };
+const __trim = function (t) { return t.trim(); };
+const __startsWith = function (t, x) { return t.indexOf(x) === 0; };
+const __endsWith = function (t, x) { return x.length <= t.length && t.slice(t.length - x.length) === x; };
+const __repeat = function (t, n) {
+    if (!Number.isInteger(n) || n < 0) throw new Error("'repeat' needs a whole number of 0 or more");
+    return new Array(n + 1).join(t);
+  };
+const __replace = function (t, from, to) {
+    if (from === "") throw new Error("'replace' needs some text to look for");
+    return t.split(from).join(to);
+  };
+const __split = function (t, sep) { return t.split(sep); };
+const __join = function (list, sep) {
+    return list.map(__show).join(sep === undefined ? ", " : sep);
+  };
+const __contains = function (c, x) {
+    if (typeof c === "string") {
+      if (typeof x !== "string") throw new Error("'contains' on text needs text to look for, got " + __typeName(x));
+      return c.indexOf(x) !== -1;
+    }
+    if (Array.isArray(c)) return c.some(function (item) { return __deepEq(item, x); });
+    if (c !== null && c !== undefined && typeof c === "object" && c.kind !== "function") return typeof x === "string" && Object.prototype.hasOwnProperty.call(c, x);
+    throw new Error("'contains' needs text, a list or a map, got " + __typeName(c));
+  };
+const __indexOf = function (c, x) {
+    if (typeof c === "string") {
+      if (typeof x !== "string") throw new Error("'indexOf' on text needs text to look for, got " + __typeName(x));
+      return c.indexOf(x);
+    }
+    if (Array.isArray(c)) { for (let i = 0; i < c.length; i++) if (__deepEq(c[i], x)) return i; return -1; }
+    throw new Error("'indexOf' needs text or a list, got " + __typeName(c));
+  };
+const __slice = function (c, from, to) {
+    if (typeof c !== "string" && !Array.isArray(c)) throw new Error("'slice' needs text or a list, got " + __typeName(c));
+    return c.slice(from, to);
+  };
+const __reverse = function (c) {
+    if (typeof c === "string") return c.split("").reverse().join("");
+    if (Array.isArray(c)) return c.slice().reverse();
+    throw new Error("'reverse' needs text or a list, got " + __typeName(c));
+  };
+const __sort = function (list) {
+    const kinds = {};
+    for (const x of list) kinds[__typeName(x)] = true;
+    const names = Object.keys(kinds);
+    if (names.length > 1 || (names.length === 1 && names[0] !== "number" && names[0] !== "text")) throw new Error("'sort' needs a list of only numbers or only text");
+    return list.slice().sort(__cmp); // gives a new list; the old one is not changed
+  };
+const __keys = function (m) { return Object.keys(m); };
+const __values = function (m) { return Object.keys(m).map(function (k) { return m[k]; }); };
+const __map = function (list, f) {
+    if (typeof f !== "function") throw new Error("'map' needs one of your functions as its second input");
+    return list.map(function (x) { return f(x); });
+  };
+const __filter = function (list, f) {
+    if (typeof f !== "function") throw new Error("'filter' needs one of your functions as its second input");
+    return list.filter(function (x) { const r = f(x); return r !== false && r !== null && r !== undefined; });
+  };
+const __reduce = function (list, f, start) {
+    if (typeof f !== "function") throw new Error("'reduce' needs one of your functions as its second input");
+    let acc = start;
+    for (const x of list) acc = f(acc, x);
+    return acc;
+  };
+const __any = function (list, f) {
+    if (typeof f !== "function") throw new Error("'any' needs one of your functions as its second input");
+    return list.some(function (x) { const r = f(x); return r !== false && r !== null && r !== undefined; });
+  };
+const __all = function (list, f) {
+    if (typeof f !== "function") throw new Error("'all' needs one of your functions as its second input");
+    return list.every(function (x) { const r = f(x); return r !== false && r !== null && r !== undefined; });
+  };
+const __date = function (y, m, d) {
+    const dt = new Date(y, m - 1, d);
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || dt.getMonth() !== m - 1 || dt.getDate() !== d) throw new Error("'date' got a day that does not exist: " + y + "-" + m + "-" + d);
+    return dt.getTime();
+  };
+const __formatDate = function (ms, pattern) {
+    const dt = new Date(ms);
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const two = function (n) { return (n < 10 ? "0" : "") + n; };
+    const parts = { YYYY: String(dt.getFullYear()), MMMM: months[dt.getMonth()], MMM: months[dt.getMonth()].slice(0, 3), MM: two(dt.getMonth() + 1), DD: two(dt.getDate()),
+      dddd: days[dt.getDay()], ddd: days[dt.getDay()].slice(0, 3), HH: two(dt.getHours()), mm: two(dt.getMinutes()), ss: two(dt.getSeconds()) };
+    return (pattern === undefined ? "YYYY-MM-DD" : pattern).replace(/YYYY|MMMM|MMM|MM|DD|dddd|ddd|HH|mm|ss/g, function (t) { return parts[t]; });
+  };
+const __addDays = function (ms, n) {
+    const dt = new Date(ms);
+    dt.setDate(dt.getDate() + n);
+    return dt.getTime();
+  };
+const __daysBetween = function (a, b) { return Math.round((b - a) / 86400000); };
+const __type = function (x) { return __typeName(x); };
+const __now = function () { return Date.now(); };
+const __today = function () {
+    const d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  };
+const __time = function () {
+    const d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return p(d.getHours()) + ":" + p(d.getMinutes());
+  };
+const __commas = function (x, places) {
+    if (places !== undefined && (!Number.isInteger(places) || places < 0 || places > 10)) throw new Error("'commas' places must be a whole number from 0 to 10");
+    const opts = places === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: places, maximumFractionDigits: places };
+    return x.toLocaleString("en-US", opts);
+  };
+    let __l; // holds the left side of and / or
+    function __t(v) { return v !== false && v !== null && v !== undefined; }
+    function __nn(v) {
+      if (typeof v !== "number") throw new Error("Cannot negate '" + __typeName(v) + "'");
+      return v;
+    }
+    function __ar(op, a, b) {
+      if (op === "+") {
+        if (typeof a === "string" || typeof b === "string") return __show(a) + __show(b);
+        if (Array.isArray(a) && Array.isArray(b)) return a.concat(b);
+        if (typeof a !== "number" || typeof b !== "number") throw new Error("Cannot add '" + __typeName(a) + "' and '" + __typeName(b) + "'");
+        return a + b;
+      }
+      if (typeof a !== "number" || typeof b !== "number") throw new Error("Operator '" + op + "' requires numbers, got '" + __typeName(a) + "' and '" + __typeName(b) + "'");
+      if ((op === "/" || op === "%") && b === 0) throw new Error("Cannot divide by zero");
+      if (op === "**") { const pw = Math.pow(a, b); if (Number.isNaN(pw)) throw new Error("That power has no real answer"); return pw; }
+      return op === "-" ? a - b : op === "*" ? a * b : op === "/" ? a / b : a % b;
+    }
+    function __mem(o, p) {
+      if (o === null || o === undefined) throw new Error("Cannot read '." + p + "' of none");
+      if (p === "length" && (Array.isArray(o) || typeof o === "string")) return o.length;
+      return (typeof o === "object" && Object.prototype.hasOwnProperty.call(o, p) && o[p] !== undefined) ? o[p] : null;
+    }
+    const __noted = new Set();
+    function __headsUp(o, i, line) {
+      if (!line || __noted.has(line)) return;
+      __noted.add(line);
+      const what = typeof o === "string" ? "text" : "list";
+      const unit = what === "text" ? "letter(s)" : "item(s)";
+      const has = o.length === 0 ? "your " + what + " is empty" : "your " + what + " has " + o.length + " " + unit;
+      const msg = "Heads up (line " + line + "): " + has + ", so there's nothing at position " + i + ". Positions start at 0.";
+      console.warn(msg);
+      if (typeof document === "undefined" || !document.body) return;
+      const box = document.createElement("div");
+      box.className = "ib-headsup";
+      box.textContent = msg;
+      box.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#fff3cd;color:#5c4400;padding:10px;border-radius:8px;font:14px sans-serif";
+      box.onclick = function () { box.remove(); };
+      document.body.appendChild(box);
+      setTimeout(function () { box.remove(); }, 6000);
+    }
+    function __idx(o, i, line) {
+      if (Array.isArray(o) || typeof o === "string") {
+        if (typeof i !== "number") return null;
+        if (Number.isInteger(i) && (i < 0 || i >= o.length)) __headsUp(o, i, line);
+        const v = o[i];
+        return v === undefined ? null : v;
+      }
+      if (o !== null && typeof o === "object") {
+        if (typeof i !== "string") return null;
+        return Object.prototype.hasOwnProperty.call(o, i) ? o[i] : null;
+      }
+      throw new Error("Can only index into a list, text or map");
+    }
+    function __fn(f) {
+      if (typeof f !== "function") throw new Error("Attempted to call something that is not a function");
+      return f;
+    }
+    function __len(v) {
+      if (v === null || v === undefined) throw new Error("'len' needs a list, text or map");
+      return (Array.isArray(v) || typeof v === "string") ? v.length : Object.keys(v).length;
+    }
+    function __str(v) { return __show(v); }
+    function __number(v) {
+      if (typeof v === "number") return v;
+      if (typeof v === "string" && v.trim() !== "" && !isNaN(Number(v))) return Number(v);
+      throw new Error("Cannot turn " + __show(v) + " into a number");
+    }
+    function __insert(list, at, value) {
+      if (!Array.isArray(list)) throw new Error("'.insert()' can only be used on a list");
+      if (!Number.isInteger(at) || at < 0 || at > list.length) throw new Error("Position " + at + " is outside the list (it has " + list.length + " item(s))");
+      list.splice(at, 0, value);
+      return null;
+    }
+    function __entries(v) {
+      if (Array.isArray(v)) return v.map(function (x, i) { return [i, x]; });
+      if (typeof v === "string") return Array.from(v).map(function (x, i) { return [i, x]; });
+      if (v !== null && typeof v === "object") return Object.entries(v);
+      throw new Error("Can only loop with 'for a, b in' over a list, text or map");
+    }
+    function __remove(list, at) {
+      if (list !== null && typeof list === "object" && !Array.isArray(list)) {
+        if (typeof at !== "string") throw new Error("A map key must be text, got " + __typeName(at));
+        if (!Object.prototype.hasOwnProperty.call(list, at)) return null;
+        const old = list[at];
+        delete list[at];
+        return old;
+      }
+      if (!Array.isArray(list)) throw new Error("'.remove()' can only be used on a list or a map");
+      if (!Number.isInteger(at) || at < 0 || at >= list.length) throw new Error("Position " + at + " is outside the list (it has " + list.length + " item(s))");
+      return list.splice(at, 1)[0];
+    }
+    let __sync = null;
+    function __refresh() { if (__sync) __sync(); if (__rerender) __rerender(); }
+    const __temp = {};
+    let __rerender = null;
+    function __wipe() {
+      Object.keys(__temp).forEach(function (k) { __temp[k](); });
+      if (__rerender) __rerender();
+    }
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("visibilitychange", function () { if (document.hidden) __wipe(); });
+    }
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("pagehide", __wipe);
+    }
+    function __convert(type, raw) {
+      if (type === "number") {
+        const n = Number(raw.trim());
+        if (raw.trim() === "" || isNaN(n)) return { error: "Please type a number" };
+        return { value: n };
+      }
+      if (type === "bool") {
+        const t = raw.trim().toLowerCase();
+        if (["yes", "y", "true", "1"].indexOf(t) >= 0) return { value: true };
+        if (["no", "n", "false", "0"].indexOf(t) >= 0) return { value: false };
+        return { error: "Please type yes or no" };
+      }
+      return { value: raw };
+    }
+    function __ask(type, question, hidden, required) {
+      return new Promise(function (resolve) {
+        const host = document.body;
+        if (!host) { resolve(null); return; }
+        const box = document.createElement("div");
+        box.className = "ib-dialog";
+        box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;";
+        const card = document.createElement("div");
+        card.style.cssText = "background:#fff;padding:16px;border-radius:10px;min-width:260px;display:flex;flex-direction:column;gap:10px;";
+        const label = document.createElement("p");
+        label.textContent = __show(question);
+        const field = document.createElement("input");
+        field.className = "ib-dialog-input";
+        field.type = hidden ? "password" : "text";
+        const msg = document.createElement("p");
+        msg.className = "ib-dialog-error";
+        msg.style.color = "#b00020";
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:8px;";
+        const ok = document.createElement("button");
+        ok.textContent = "OK";
+        const cancel = document.createElement("button");
+        cancel.textContent = "Cancel";
+        function close(v) { if (box.parentNode) box.parentNode.removeChild(box); resolve(v); }
+        ok.onclick = function () {
+          if (required && field.value.trim() === "") { msg.textContent = "This is required"; return; }
+          const r = __convert(type, field.value);
+          if (r.error) { msg.textContent = r.error; return; }
+          close(r.value);
+        };
+        cancel.onclick = function () { close(null); };
+        field.onkeydown = function (e) { if (e && e.key === "Enter") ok.onclick(); };
+        row.appendChild(ok); if (!required) row.appendChild(cancel); // a required question cannot be skipped
+        card.appendChild(label); card.appendChild(field); card.appendChild(msg); card.appendChild(row);
+        box.appendChild(card);
+        host.appendChild(box);
+        if (field.focus) field.focus();
+      });
+    }
+    async function __perm(device) {
+      try {
+        if (device === "camera" || device === "microphone") {
+          const stream = await navigator.mediaDevices.getUserMedia(device === "camera" ? { video: true } : { audio: true });
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          return true;
+        }
+        if (device === "location") {
+          return await new Promise(function (res) {
+            navigator.geolocation.getCurrentPosition(function () { res(true); }, function () { res(false); });
+          });
+        }
+        if (device === "notifications") return (await Notification.requestPermission()) === "granted";
+        return false;
+      } catch (e) {
+        return false;
+      }
+    }
+    function __camera() {
+      // opens the phone camera (or a file picker on a computer); gives back the photo as text, or none if cancelled
+      return new Promise(function (resolve) {
+        const inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "image/*"; inp.setAttribute("capture", "environment");
+        inp.style.display = "none";
+        inp.addEventListener("change", function () {
+          const f = inp.files && inp.files[0];
+          if (!f) { resolve(null); return; }
+          const rd = new FileReader();
+          rd.onload = function () { resolve(String(rd.result)); };
+          rd.onerror = function () { resolve(null); };
+          rd.readAsDataURL(f);
+        });
+        inp.addEventListener("cancel", function () { resolve(null); });
+        document.body.appendChild(inp);
+        inp.click();
+      });
+    }
+    function __video_record() {   // the phone's video camera (or a file picker); gives back the video, or none
+      return new Promise(function (done) {
+        const inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "video/*"; inp.setAttribute("capture", "environment");
+        inp.style.display = "none";
+        inp.onchange = function () {
+          const f = inp.files && inp.files[0];
+          if (!f) return done(null);
+          const reader = new FileReader();
+          reader.onload = function () { done(reader.result); };
+          reader.onerror = function () { done(null); };
+          reader.readAsDataURL(f);
+        };
+        inp.oncancel = function () { done(null); };
+        document.body.appendChild(inp);
+        inp.click();
+      });
+    }
+    async function __contacts() {   // web: only some phone browsers can, and the person picks which contacts to share
+      if (!navigator.contacts || !navigator.contacts.select) return [];
+      try {
+        const chosen = await navigator.contacts.select(["name", "tel"], { multiple: true });
+        const out = [];
+        chosen.forEach(function (c) { (c.tel || []).forEach(function (n) { out.push({ name: (c.name && c.name[0]) || "", phone: n }); }); });
+        return out;
+      } catch (e) { return []; }
+    }
+    let __rec = null, __micWanted = false;
+    async function __micStart() {   // starts recording a voice note
+      if (__rec) return true;
+      __micWanted = true;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const off = function () { stream.getTracks().forEach(function (t) { t.stop(); }); };
+        if (!__micWanted || __rec) { off(); return false; }   // let go before the permission answer
+        const rec = new MediaRecorder(stream), parts = [];
+        rec.ondataavailable = function (e) { parts.push(e.data); };
+        rec.finish = function (done) {
+          rec.onstop = function () {
+            off();
+            const reader = new FileReader();
+            reader.onload = function () { done(reader.result); };
+            reader.onerror = function () { done(null); };
+            reader.readAsDataURL(new Blob(parts, { type: rec.mimeType || "audio/webm" }));
+          };
+          rec.stop();
+        };
+        rec.start();
+        __rec = rec;
+        return true;
+      } catch (e) { return false; }
+    }
+    function __micStop() {   // the recording, or none if nothing was recording
+      __micWanted = false;
+      const rec = __rec;
+      __rec = null;
+      return new Promise(function (done) { if (rec) rec.finish(done); else done(null); });
+    }
+    function __gallery() {
+      // lets the person choose a picture; gives it back as text, or none if cancelled
+      return new Promise(function (resolve) {
+        const inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "image/*";
+        inp.style.display = "none";
+        inp.addEventListener("change", function () {
+          const f = inp.files && inp.files[0];
+          if (!f) { resolve(null); return; }
+          const rd = new FileReader();
+          rd.onload = function () { resolve(String(rd.result)); };
+          rd.onerror = function () { resolve(null); };
+          rd.readAsDataURL(f);
+        });
+        inp.addEventListener("cancel", function () { resolve(null); });
+        document.body.appendChild(inp);
+        inp.click();
+      });
+    }
+    function __location() {
+      // gives back { lat, lng }, or none (with a message saying why)
+      return new Promise(function (resolve) {
+        const no = function (why) { __toast(why); resolve(null); };
+        if (typeof navigator === "undefined" || !navigator.geolocation) { no("This app cannot read location. Try Chrome."); return; }
+        navigator.geolocation.getCurrentPosition(
+          function (p) { resolve({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+          function (e) {
+            no(e && e.code === 1 ? "Location is blocked. Allow it for this app, or open the page in Chrome."
+              : "Could not find your location. Turn on phone location and try again.");
+          },
+          { timeout: 15000 }
+        );
+      });
+    }
+    async function __notify(msg) {
+      const text = __show(msg);
+      try {
+        const local = typeof location !== "undefined" && (location.protocol === "file:" || location.protocol === "content:");
+        if (!local && typeof Notification !== "undefined") {
+          if (Notification.permission === "granted") { new Notification(__APP, { body: text }); return; }
+          // show the message now; some phone WebViews never answer the permission question
+          if (Notification.permission === "default") { const p = Notification.requestPermission(); if (p && p.catch) p.catch(function () {}); }
+        }
+      } catch (e) { /* fall back to a message on the screen */ }
+      __toast(text);
+    }
+    function __toast(msg) {
+      const host = document.body;
+      if (!host) return;
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = __show(msg);
+      el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;";
+      host.appendChild(el);
+      if (typeof setTimeout === "function") setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2500);
+    }
+    let __token = "", __uid = "";   // who is logged in (forgotten when the app closes)
+    async function __cloud(base, key, op, a) {
+      let method = "POST", path = "", body;
+      if (op === "logout") { if (typeof __pushOff === "function") await __pushOff(); __token = ""; __uid = ""; return null; }
+      if (op === "upload") {   // a photo from camera.take(); gives back its public web address
+        const m = /^data:((?:image|audio|video)\/([\w.+-]+))(?:;codecs=[^;]*)?;base64,(.+)$/.exec(String(a[0]));
+        if (!m) throw new Error("cloud.upload needs a photo, video or voice note");
+        if (m[3].length * 0.75 > 5242880) throw new Error("That file is bigger than 5 MB");
+        if (!__token) throw new Error("Log in before uploading");
+        const bytes = Uint8Array.from(atob(m[3]), function (c) { return c.charCodeAt(0); });
+        const file = __uid + "/" + Date.now() + "." + (m[2] === "jpeg" ? "jpg" : m[2]);
+        let r;
+        try { r = await fetch(base + "/storage/v1/object/uploads/" + file, { method: "POST", headers: { apikey: key, Authorization: "Bearer " + __token, "Content-Type": m[1] }, body: bytes }); }
+        catch (e) { throw new Error("Could not reach the server"); }
+        if (!r.ok) throw new Error("Upload failed (" + r.status + ")");
+        return base + "/storage/v1/object/public/uploads/" + file;
+      }
+      if (op === "sendCode" || op === "verifyCode") {
+        const phone = String(a[0]).replace(/[\s-]/g, "");
+        if (!/^\+\d{8,15}$/.test(phone)) throw new Error("Write the phone number with its country code, like +2348012345678");
+        path = "/auth/v1/" + (op === "sendCode" ? "otp" : "verify");
+        body = op === "sendCode" ? { phone: phone } : { type: "sms", phone: phone, token: String(a[1]).trim() };
+      } else if (op === "signup" || op === "login") {
+        path = "/auth/v1/" + (op === "signup" ? "signup" : "token?grant_type=password");
+        body = { email: a[0], password: a[1] };
+      } else {
+        path = "/rest/v1/" + encodeURIComponent(a[0]);
+        if (op === "save") body = a[1];
+        else if (op === "find") {
+          method = "GET"; path += "?select=*";
+          if (a[1]) { const col = String(a[1]), down = col.charAt(0) === "-"; path += "&order=" + encodeURIComponent(down ? col.slice(1) : col) + (down ? ".desc" : ".asc"); }
+          if (a.length > 2) path += "&limit=" + Math.max(0, Math.floor(a[2]));
+          if (a.length > 3) {   // only the rows whose columns have these values
+            if (!a[3] || typeof a[3] !== "object" || Array.isArray(a[3])) throw new Error("The 4th value of cloud.find is a map, like { post_id: 5 }");
+            for (const col of Object.keys(a[3])) {
+              const v = a[3][col];
+              path += "&" + encodeURIComponent(col) + (v === null || v === undefined ? "=is.null" : "=eq." + encodeURIComponent(String(v)));
+            }
+          }
+        }
+        else { method = op === "update" ? "PATCH" : "DELETE"; path += "?id=eq." + encodeURIComponent(a[1]); if (op === "update") body = a[2]; }
+      }
+      const headers = { apikey: key, "Content-Type": "application/json", Prefer: "return=representation" };
+      if (__token && path.indexOf("/auth/") !== 0) headers.Authorization = "Bearer " + __token;
+      let res;
+      try { res = await fetch(base + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+      catch (e) { throw new Error("Could not reach the server"); }
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (e) { data = null; }
+      if (!res.ok) throw new Error((data && (data.msg || data.error_description || data.message)) || "Request failed (" + res.status + ")");
+      if (op === "sendCode") return true;
+      if (op === "signup" || op === "login" || op === "verifyCode") {
+        __token = (data && data.access_token) || "";
+        __uid = (data && data.user && data.user.id) || "";
+        return __token ? a[0] : null;   // none after signup means: confirm your email first
+      }
+      return data;
+    }
+    async function __get(url, body) {
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = (ctl && typeof setTimeout === "function") ? setTimeout(function () { ctl.abort(); }, 15000) : null;
+      try {
+        const opts = ctl ? { signal: ctl.signal } : {};
+        if (body !== undefined) { opts.method = "POST"; opts.headers = { "Content-Type": "application/json" }; opts.body = JSON.stringify(body); }
+        const res = await fetch(url, opts);
+        if (!res.ok) throw new Error("Request failed (" + res.status + ")");
+        const text = await res.text();
+        try { return JSON.parse(text); } catch (e) { return text; }
+      } catch (e) {
+        if (e && e.name === "AbortError") throw new Error("Request timed out");
+        if (e && e.name === "TypeError") throw new Error("Could not reach the server");
+        throw e;
+      } finally {
+        if (timer !== null) clearTimeout(timer);
+      }
+    }
+    const __APP = "Ibrion Test";
+    const __tables = {};
+    var __tableChanged = null; // the open screen refreshes its "find" states through this
+    function __defTable(name, fields) {
+      const key = __APP + ":table." + name;
+      const saved = __load(key, { rows: [], nextId: 1 });
+      const ok = saved && Array.isArray(saved.rows) && typeof saved.nextId === "number";
+      __tables[name] = { key: key, fields: fields, data: ok ? saved : { rows: [], nextId: 1 } };
+    }
+    function __saveRows(name, value) {
+      const t = __tables[name];
+      const list = Array.isArray(value) ? value : [value];
+      for (const item of list) {
+        if (__typeName(item) !== "map") throw new Error("save " + name + " needs a map or a list of maps");
+        const row = {};
+        for (const f of t.fields) {
+          let v = item[f.name];
+          if (v === undefined && f.name === "id" && f.type === "number") v = t.data.nextId;
+          if (v === undefined) throw new Error("Missing field '" + f.name + "' for table '" + name + "'");
+          if (f.type !== "any" && __typeName(v) !== f.type) throw new Error("Field '" + f.name + "' of '" + name + "' expects " + f.type + ", got " + __typeName(v));
+          row[f.name] = v;
+        }
+        if (typeof row.id === "number" && row.id >= t.data.nextId) t.data.nextId = row.id + 1;
+        t.data.rows.push(row);
+      }
+      __save(t.key, t.data);
+      if (__tableChanged) __tableChanged(name);
+    }
+    function __update(name, pred, setter) {
+      const t = __tables[name];
+      t.data.rows.forEach(function (r) {
+        if (!pred(r)) return;
+        const nv = setter(r);
+        for (const f of t.fields) {
+          if (nv[f.name] !== undefined && f.type !== "any" && __typeName(nv[f.name]) !== f.type) throw new Error("Field '" + f.name + "' of '" + name + "' expects " + f.type + ", got " + __typeName(nv[f.name]));
+        }
+        Object.assign(r, nv);
+      });
+      __save(t.key, t.data);
+      if (__tableChanged) __tableChanged(name);
+    }
+    function __delete(name, pred) {
+      const t = __tables[name];
+      t.data.rows = t.data.rows.filter(function (r) { return !pred(r); });
+      __save(t.key, t.data);
+      if (__tableChanged) __tableChanged(name);
+    }
+    function __find(name, pred, by, desc) {
+      const found = __tables[name].data.rows.filter(pred).map(function (r) { return Object.assign({}, r); });
+      if (by) found.sort(function (x, y) { return (desc ? -1 : 1) * __cmp(x[by], y[by]); });
+      return found;
+    }
+    
+    null;
+    const __screens = {
+"Home": function(root, __args) {
+
+let email = ``;
+let password = ``;
+let name = ``;
+
+function __persist() {  }
+__temp["s:Home:6"] = function () { password = ""; };
+function onTap_1() {
+__persist(); __go("Mesh", {}); return;
+__persist();
+render();
+}
+function onTap_3() {
+__persist(); __go("Phone", {}); return;
+__persist();
+render();
+}
+async function onTap_8() {
+try {
+if (__t((!__deepEq((await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "login", [__trim(email), password])), null)))) {
+__enablePush("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l");
+if (__t((!__deepEq(__trim(name), ``)))) {
+try {
+(await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "save", [`profiles`, {name: __trim(name)}]));
+} catch (__err) {
+
+
+}
+}
+__persist(); __go("People", {rows: (await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "find", [`profiles`, `name`, 100]))}); return;
+}
+} catch (__err) {
+const e = __show(__err && __err.message !== undefined ? __err.message : __err);
+__toast(`${__show(e)}`);
+}
+__persist();
+render();
+}
+async function onTap_10() {
+try {
+(await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "signup", [__trim(email), password]));
+__toast(`Confirm your email, then log in`);
+} catch (__err) {
+const e = __show(__err && __err.message !== undefined ? __err.message : __err);
+__toast(`${__show(e)}`);
+}
+__persist();
+render();
+}
+
+function render() {
+const __inputs = {};
+let __fk = null, __s0 = 0, __s1 = 0;
+const __ae = typeof document !== "undefined" ? document.activeElement : null;
+if (__ae && __ae.__ibKey !== undefined) { __fk = __ae.__ibKey; __s0 = __ae.selectionStart; __s1 = __ae.selectionEnd; }
+root.innerHTML = "";
+const txt_0 = document.createElement("p");
+txt_0.textContent = `Ibrion Test`;
+txt_0.style.fontSize = "26.52px"; txt_0.style.fontWeight = "bold"; 
+root.appendChild(txt_0);
+
+const btn_2 = document.createElement("button");
+btn_2.textContent = `Offline mesh`;
+btn_2.onclick = onTap_1;
+root.appendChild(btn_2);
+
+const btn_4 = document.createElement("button");
+btn_4.textContent = `Phone features`;
+btn_4.onclick = onTap_3;
+root.appendChild(btn_4);
+
+const inp_5 = document.createElement("input");
+inp_5.type = "text";
+inp_5.placeholder = `Email`;
+inp_5.value = (email === null || email === undefined) ? "" : email;
+
+inp_5.__ibKey = 5;
+__inputs[5] = inp_5;
+inp_5.oninput = function () { email = inp_5.value; __persist(); render(); };
+root.appendChild(inp_5);
+
+const inp_6 = document.createElement("input");
+inp_6.type = "password";
+inp_6.placeholder = `Password`;
+inp_6.value = (password === null || password === undefined) ? "" : password;
+
+inp_6.__ibKey = 6;
+__inputs[6] = inp_6;
+inp_6.oninput = function () { password = inp_6.value; __persist(); render(); };
+root.appendChild(inp_6);
+
+const inp_7 = document.createElement("input");
+inp_7.type = "text";
+inp_7.placeholder = `Your name (first time)`;
+inp_7.value = (name === null || name === undefined) ? "" : name;
+
+inp_7.__ibKey = 7;
+__inputs[7] = inp_7;
+inp_7.oninput = function () { name = inp_7.value; __persist(); render(); };
+root.appendChild(inp_7);
+
+const btn_9 = document.createElement("button");
+btn_9.textContent = `Log in`;
+btn_9.onclick = onTap_8;
+root.appendChild(btn_9);
+
+const btn_11 = document.createElement("button");
+btn_11.textContent = `Sign up`;
+btn_11.onclick = onTap_10;
+root.appendChild(btn_11);
+
+if (__fk !== null && __inputs[__fk]) { __inputs[__fk].focus(); try { __inputs[__fk].setSelectionRange(__s0, __s1); } catch (e) {} }
+}
+__rerender = render;
+__sync = function () {  };
+render();
+
+},
+"People": function(root, __args) {
+let rows = __args.rows;
+
+
+function __persist() {  }
+
+function onTap_13() {
+__persist(); __go("Calls", {}); return;
+__persist();
+render();
+}
+
+function render() {
+const __inputs = {};
+let __fk = null, __s0 = 0, __s1 = 0;
+const __ae = typeof document !== "undefined" ? document.activeElement : null;
+if (__ae && __ae.__ibKey !== undefined) { __fk = __ae.__ibKey; __s0 = __ae.selectionStart; __s1 = __ae.selectionEnd; }
+root.innerHTML = "";
+const txt_12 = document.createElement("p");
+txt_12.textContent = `People`;
+txt_12.style.fontSize = "22.44px"; txt_12.style.fontWeight = "bold"; 
+root.appendChild(txt_12);
+
+const btn_14 = document.createElement("button");
+btn_14.textContent = `Voice and video calls`;
+btn_14.onclick = onTap_13;
+root.appendChild(btn_14);
+
+const lst_15 = document.createElement("div");
+lst_15.style.display = "flex"; lst_15.style.flexDirection = "column"; lst_15.style.gap = "10px";
+for (const p of rows) {
+if (__t((!__deepEq(__mem(p, "id"), __myId())))) {
+function onTap_16() {
+__persist(); __go("Chat", {them: __mem(p, "id"), name: __mem(p, "name")}); return;
+__persist();
+render();
+}
+const btn_17 = document.createElement("button");
+btn_17.textContent = `${__show(__mem(p, "name"))}`;
+btn_17.onclick = onTap_16;
+lst_15.appendChild(btn_17);
+}
+}
+root.appendChild(lst_15);
+
+if (__fk !== null && __inputs[__fk]) { __inputs[__fk].focus(); try { __inputs[__fk].setSelectionRange(__s0, __s1); } catch (e) {} }
+}
+__rerender = render;
+__sync = function () {  };
+render();
+
+},
+"Chat": function(root, __args) {
+let them = __args.them;
+let name = __args.name;
+let me = __myId();
+let room = ``;
+let rows = [];
+let message = ``;
+let loaded = false;
+
+function __persist() {  }
+
+async function onTap_18() {
+if (__t((!__t(loaded)))) {
+loaded = true;
+if (__t((me < them))) {
+room = `${__show(me)}_${__show(them)}`;
+} else {
+room = `${__show(them)}_${__show(me)}`;
+}
+try {
+rows = __reverse((await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "find", [`messages`, `-id`, 200, {chat: room}])));
+} catch (__err) {
+const e = __show(__err && __err.message !== undefined ? __err.message : __err);
+__toast(`${__show(e)}`);
+}
+}
+__persist();
+render();
+}
+async function onTap_19(ping) {
+try {
+rows = __reverse((await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "find", [`messages`, `-id`, 200, {chat: room}])));
+} catch (__err) {
+const e = __show(__err && __err.message !== undefined ? __err.message : __err);
+__toast(`${__show(e)}`);
+}
+__persist();
+render();
+}
+async function onTap_25() {
+if (__t((!__deepEq(__trim(message), ``)))) {
+try {
+(await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "save", [`messages`, {receiver: them, body: __trim(message)}]));
+message = ``;
+__send("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", `chat:${__show(me)}:${__show(them)}`, {new: true});
+rows = __reverse((await __cloud("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", "find", [`messages`, `-id`, 200, {chat: room}])));
+} catch (__err) {
+const e = __show(__err && __err.message !== undefined ? __err.message : __err);
+__toast(`${__show(e)}`);
+}
+}
+__persist();
+render();
+}
+
+function render() {
+const __inputs = {};
+let __fk = null, __s0 = 0, __s1 = 0;
+const __ae = typeof document !== "undefined" ? document.activeElement : null;
+if (__ae && __ae.__ibKey !== undefined) { __fk = __ae.__ibKey; __s0 = __ae.selectionStart; __s1 = __ae.selectionEnd; }
+root.innerHTML = "";
+
+
+const txt_20 = document.createElement("p");
+txt_20.textContent = `${__show(name)}`;
+txt_20.style.fontSize = "22.44px"; txt_20.style.fontWeight = "bold"; 
+root.appendChild(txt_20);
+
+const lst_21 = document.createElement("div");
+lst_21.style.display = "flex"; lst_21.style.flexDirection = "column"; lst_21.style.gap = "10px";
+for (const m of rows) {
+if (__t(__deepEq(__mem(m, "sender"), me))) {
+const txt_22 = document.createElement("p");
+txt_22.textContent = `Me: ${__show(__mem(m, "body"))}`;
+txt_22.style.color = "#0000FF"; 
+lst_21.appendChild(txt_22);
+} else {
+const txt_23 = document.createElement("p");
+txt_23.textContent = `${__show(name)}: ${__show(__mem(m, "body"))}`;
+lst_21.appendChild(txt_23);
+}
+}
+root.appendChild(lst_21);
+
+const inp_24 = document.createElement("input");
+inp_24.type = "text";
+inp_24.placeholder = `Message`;
+inp_24.value = (message === null || message === undefined) ? "" : message;
+
+inp_24.__ibKey = 24;
+__inputs[24] = inp_24;
+inp_24.oninput = function () { message = inp_24.value; __persist(); render(); };
+root.appendChild(inp_24);
+
+const btn_26 = document.createElement("button");
+btn_26.textContent = `Send`;
+btn_26.onclick = onTap_25;
+root.appendChild(btn_26);
+
+if (__fk !== null && __inputs[__fk]) { __inputs[__fk].focus(); try { __inputs[__fk].setSelectionRange(__s0, __s1); } catch (e) {} }
+}
+__rerender = render;
+__sync = function () {  };
+render();
+__every(1, onTap_18);
+__room("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", `chat:${__show(them)}:${__show(__myId())}`).on = onTap_19;
+},
+"Calls": function(root, __args) {
+
+let me = ``;
+let friend = ``;
+
+function __persist() {  }
+
+function onTap_28() {
+__listen("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", me);
+__persist();
+render();
+}
+function onTap_31() {
+__call("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", friend, false);
+__persist();
+render();
+}
+function onTap_33() {
+__call("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l", friend, true);
+__persist();
+render();
+}
+function onTap_37() {
+__answer();
+__persist();
+render();
+}
+function onTap_39() {
+__end();
+__persist();
+render();
+}
+
+function render() {
+const __inputs = {};
+let __fk = null, __s0 = 0, __s1 = 0;
+const __ae = typeof document !== "undefined" ? document.activeElement : null;
+if (__ae && __ae.__ibKey !== undefined) { __fk = __ae.__ibKey; __s0 = __ae.selectionStart; __s1 = __ae.selectionEnd; }
+root.innerHTML = "";
+const inp_27 = document.createElement("input");
+inp_27.type = "text";
+inp_27.placeholder = `My call name`;
+inp_27.value = (me === null || me === undefined) ? "" : me;
+
+inp_27.__ibKey = 27;
+__inputs[27] = inp_27;
+inp_27.oninput = function () { me = inp_27.value; __persist(); render(); };
+root.appendChild(inp_27);
+
+const btn_29 = document.createElement("button");
+btn_29.textContent = `Go online`;
+btn_29.onclick = onTap_28;
+root.appendChild(btn_29);
+
+const inp_30 = document.createElement("input");
+inp_30.type = "text";
+inp_30.placeholder = `Friend's call name`;
+inp_30.value = (friend === null || friend === undefined) ? "" : friend;
+
+inp_30.__ibKey = 30;
+__inputs[30] = inp_30;
+inp_30.oninput = function () { friend = inp_30.value; __persist(); render(); };
+root.appendChild(inp_30);
+
+const btn_32 = document.createElement("button");
+btn_32.textContent = `Voice call`;
+btn_32.onclick = onTap_31;
+root.appendChild(btn_32);
+
+const btn_34 = document.createElement("button");
+btn_34.textContent = `Video call`;
+btn_34.onclick = onTap_33;
+root.appendChild(btn_34);
+
+const txt_35 = document.createElement("p");
+txt_35.textContent = `Call: ${__show(__callStatus())}`;
+root.appendChild(txt_35);
+
+if (__t(__deepEq(__callStatus(), `incoming`))) {
+const txt_36 = document.createElement("p");
+txt_36.textContent = `${__show(__caller())} is calling you`;
+root.appendChild(txt_36);
+const btn_38 = document.createElement("button");
+btn_38.textContent = `Pick up`;
+btn_38.onclick = onTap_37;
+root.appendChild(btn_38);
+}
+
+__callView(root);
+
+const btn_40 = document.createElement("button");
+btn_40.textContent = `Hang up`;
+btn_40.onclick = onTap_39;
+root.appendChild(btn_40);
+
+if (__fk !== null && __inputs[__fk]) { __inputs[__fk].focus(); try { __inputs[__fk].setSelectionRange(__s0, __s1); } catch (e) {} }
+}
+__rerender = render;
+__sync = function () {  };
+render();
+
+},
+"Mesh": function(root, __args) {
+
+let me = ``;
+let message = ``;
+
+function __persist() {  }
+
+function onTap_42() {
+false;
+__persist();
+render();
+}
+function onTap_46() {
+false;
+message = ``;
+__persist();
+render();
+}
+
+function render() {
+const __inputs = {};
+let __fk = null, __s0 = 0, __s1 = 0;
+const __ae = typeof document !== "undefined" ? document.activeElement : null;
+if (__ae && __ae.__ibKey !== undefined) { __fk = __ae.__ibKey; __s0 = __ae.selectionStart; __s1 = __ae.selectionEnd; }
+root.innerHTML = "";
+const inp_41 = document.createElement("input");
+inp_41.type = "text";
+inp_41.placeholder = `My name`;
+inp_41.value = (me === null || me === undefined) ? "" : me;
+
+inp_41.__ibKey = 41;
+__inputs[41] = inp_41;
+inp_41.oninput = function () { me = inp_41.value; __persist(); render(); };
+root.appendChild(inp_41);
+
+const btn_43 = document.createElement("button");
+btn_43.textContent = `Start mesh`;
+btn_43.onclick = onTap_42;
+root.appendChild(btn_43);
+
+const txt_44 = document.createElement("p");
+txt_44.textContent = `Phones connected: ${__show("0")}`;
+root.appendChild(txt_44);
+
+const inp_45 = document.createElement("input");
+inp_45.type = "text";
+inp_45.placeholder = `Message`;
+inp_45.value = (message === null || message === undefined) ? "" : message;
+
+inp_45.__ibKey = 45;
+__inputs[45] = inp_45;
+inp_45.oninput = function () { message = inp_45.value; __persist(); render(); };
+root.appendChild(inp_45);
+
+const btn_47 = document.createElement("button");
+btn_47.textContent = `Send`;
+btn_47.onclick = onTap_46;
+root.appendChild(btn_47);
+
+const txt_48 = document.createElement("p");
+txt_48.textContent = `${__show("Mesh works on Android only")}`;
+root.appendChild(txt_48);
+
+if (__fk !== null && __inputs[__fk]) { __inputs[__fk].focus(); try { __inputs[__fk].setSelectionRange(__s0, __s1); } catch (e) {} }
+}
+__rerender = render;
+__sync = function () {  };
+render();
+
+},
+"Phone": function(root, __args) {
+
+let photo = null;
+let place = null;
+let taps = __load("Ibrion Test:Phone.taps", 0);
+
+function __persist() { __save("Ibrion Test:Phone.taps", taps); }
+
+function onTap_49() {
+taps = __ar("+", taps, 1);
+__persist();
+render();
+}
+function onTap_51() {
+__notify(`Hello from Ibrion`);
+__persist();
+render();
+}
+async function onTap_53() {
+photo = (await __camera());
+__persist();
+render();
+}
+async function onTap_56() {
+place = (await __location());
+__persist();
+render();
+}
+
+function render() {
+const __inputs = {};
+let __fk = null, __s0 = 0, __s1 = 0;
+const __ae = typeof document !== "undefined" ? document.activeElement : null;
+if (__ae && __ae.__ibKey !== undefined) { __fk = __ae.__ibKey; __s0 = __ae.selectionStart; __s1 = __ae.selectionEnd; }
+root.innerHTML = "";
+const btn_50 = document.createElement("button");
+btn_50.textContent = `Saved counter: ${__show(taps)}`;
+btn_50.onclick = onTap_49;
+root.appendChild(btn_50);
+
+const btn_52 = document.createElement("button");
+btn_52.textContent = `Notify me`;
+btn_52.onclick = onTap_51;
+root.appendChild(btn_52);
+
+const btn_54 = document.createElement("button");
+btn_54.textContent = `Take photo`;
+btn_54.onclick = onTap_53;
+root.appendChild(btn_54);
+
+if (__t((!__deepEq(photo, null)))) {
+const img_55 = document.createElement("img");
+img_55.src = photo;
+img_55.alt = "";
+img_55.style.maxWidth = "100%";
+root.appendChild(img_55);
+}
+
+const btn_57 = document.createElement("button");
+btn_57.textContent = `Where am I`;
+btn_57.onclick = onTap_56;
+root.appendChild(btn_57);
+
+if (__t((!__deepEq(place, null)))) {
+const txt_58 = document.createElement("p");
+txt_58.textContent = `${__show(place)}`;
+root.appendChild(txt_58);
+}
+
+if (__fk !== null && __inputs[__fk]) { __inputs[__fk].focus(); try { __inputs[__fk].setSelectionRange(__s0, __s1); } catch (e) {} }
+}
+__rerender = render;
+__sync = function () {  };
+render();
+
+}
+    };
+    const __stack = [];
+    let __current = null, __currentArgs = {};
+    function __dark(on) { document.body.className = on ? "ib-dark" : ""; }
+    function __font(name) {   // a named font is downloaded from Google Fonts (needs internet)
+      const id = "ib-font-" + name.replace(/ /g, "-");
+      if (!document.head || document.getElementById(id)) return;
+      const l = document.createElement("link");
+      l.id = id; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css?family=" + encodeURIComponent(name);
+      document.head.appendChild(l);
+    }
+    function __tabBar(current) {
+      if (!__TABS.length) return;
+      let bar = document.getElementById("ib-tabs");
+      if (!bar) { bar = document.createElement("nav"); bar.id = "ib-tabs"; document.body.appendChild(bar); }
+      bar.innerHTML = "";
+      bar.style.display = __TABS.some(function (t) { return t[0] === current; }) ? "flex" : "none";
+      __TABS.forEach(function (t) {
+        const b = document.createElement("button");
+        b.textContent = t[1];
+        if (t[0] === current) b.className = "ib-on";
+        b.onclick = function () { __stack.length = 0; __mount(t[0]); };
+        bar.appendChild(b);
+      });
+    }
+    function __safeUrl(u) { u = String(u); return /^(https?:|mailto:|tel:)/i.test(u) ? u : "https://" + u; }
+    const __held = {}, __controls = {}, __knobs = {};
+    function __touch(el, key) {   // many fingers at once: each pointer remembers which control it holds
+      el.style.touchAction = "none"; el.style.userSelect = "none";
+      el.onpointerdown = function (e) {
+        e.preventDefault();
+        const c = __controls[key];
+        __held[e.pointerId] = { key: key, box: e.currentTarget.getBoundingClientRect() };
+        if (c.press) c.press(); else __steer(e);
+      };
+    }
+    function __hold(el, key, press, release) { __controls[key] = { press: press, release: release }; __touch(el, key); }
+    function __stick(parent, key, move) {
+      const pad = document.createElement("div"), knob = document.createElement("div"), at = __knobs[key] || [0, 0];
+      pad.style.cssText = "width:120px;height:120px;border-radius:60px;background:#8884;position:relative;flex:none";
+      knob.style.cssText = "width:50px;height:50px;border-radius:25px;background:#888;position:absolute;pointer-events:none;left:" + (35 + at[0] * 35) + "px;top:" + (35 + at[1] * 35) + "px";
+      pad.appendChild(knob);
+      __controls[key] = { move: move };
+      __touch(pad, key);
+      parent.appendChild(pad);
+    }
+    function __steer(e) {
+      const h = __held[e.pointerId];
+      if (!h || !__controls[h.key] || !__controls[h.key].move) return;
+      let x = (e.clientX - h.box.left - h.box.width / 2) / (h.box.width / 2), y = (e.clientY - h.box.top - h.box.height / 2) / (h.box.height / 2);
+      const len = Math.hypot(x, y);
+      if (len > 1) { x /= len; y /= len; }
+      __knobs[h.key] = [x, y];
+      __controls[h.key].move(x, y);
+    }
+    function __letGo(e) {
+      const h = __held[e.pointerId];
+      if (!h) return;
+      delete __held[e.pointerId];
+      const c = __controls[h.key];
+      if (!c) return;
+      if (c.move) { __knobs[h.key] = [0, 0]; c.move(0, 0); } else c.release();
+    }
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("pointermove", __steer);
+      window.addEventListener("pointerup", __letGo);
+      window.addEventListener("pointercancel", __letGo);
+    }
+    function __cam(svg, x, y) {   // the point x, y is shown in the middle; camera 50, 50 goes back
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("transform", "translate(" + (50 - x) + " " + (50 - y) + ")");
+      svg.appendChild(g);
+      return g;
+    }
+    const __rooms = {};
+    function __room(base, key, name) {   // one live connection per room (Supabase Realtime broadcast)
+      name = String(name);
+      if (__rooms[name]) return __rooms[name];
+      const r = __rooms[name] = { on: null, queue: [], ready: false, closed: false, ref: 0 };
+      const topic = "realtime:" + name;
+      const say = function (to, event, payload) { r.ws.send(JSON.stringify({ topic: to, event: event, payload: payload, ref: String(++r.ref) })); };
+      r.post = function (data) {
+        if (r.ready) say(topic, "broadcast", { type: "broadcast", event: "ib", payload: { data: data } });
+        else { r.queue.push(data); if (r.queue.length > 20) r.queue.shift(); }
+      };
+      const open = function () {
+        r.ws = new WebSocket(base.replace(/^http/, "ws") + "/realtime/v1/websocket?apikey=" + encodeURIComponent(key) + "&vsn=1.0.0");
+        r.ws.onopen = function () {
+          say(topic, "phx_join", { config: { broadcast: { self: false, ack: false }, presence: { key: "" }, private: false } });
+          r.beat = setInterval(function () { say("phoenix", "heartbeat", {}); }, 25000);
+        };
+        r.ws.onmessage = function (e) {
+          let m;
+          try { m = JSON.parse(e.data); } catch (x) { return; }
+          if (m.topic !== topic) return;
+          if (m.event === "phx_reply" && !r.ready && m.payload.status === "ok") { r.ready = true; r.queue.splice(0).forEach(r.post); }
+          else if (m.event === "broadcast" && m.payload.event === "ib" && r.on && !r.closed) r.on(m.payload.payload.data);
+        };
+        r.ws.onclose = function () { r.ready = false; clearInterval(r.beat); if (!r.closed) setTimeout(function () { if (!r.closed) open(); }, 2000); };
+      };
+      open();
+      return r;
+    }
+    // notifications while the page is closed (needs ibrion-sw.js next to the page, and https)
+    let __pushOff = null;
+    function __enablePush(base, key) {
+      if (!__token || !("serviceWorker" in navigator) || !window.PushManager || !window.Notification) return false;
+      const rpc = function (name, body) { return fetch(base + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: key, Authorization: "Bearer " + __token, "Content-Type": "application/json" }, body: JSON.stringify(body) }); };
+      Notification.requestPermission().then(async function (answer) {
+        if (answer !== "granted") return;
+        await navigator.serviceWorker.register("ibrion-sw.js");
+        const worker = await navigator.serviceWorker.ready;
+        let sub = await worker.pushManager.getSubscription();
+        if (!sub) {
+          const text = await (await fetch(base + "/functions/v1/push")).text();
+          const bytes = Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); });
+          sub = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+        }
+        const j = sub.toJSON();
+        await rpc("register_browser", { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth_key: j.keys.auth });
+        __pushOff = function () { return rpc("remove_browser", { endpoint: j.endpoint }).catch(function () {}); };
+      }).catch(function (e) { console.log("notifications: " + e.message); });
+      return true;
+    }
+    function __send(base, key, name, data) { const r = __room(base, key, name); r.post(data); return r.ready; }
+    function __leaveRooms() { Object.keys(__rooms).forEach(function (n) { const r = __rooms[n]; if (r.keep) return; r.closed = true; clearInterval(r.beat); r.ws.close(); delete __rooms[n]; }); }
+    let __line = null, __callState = "off";
+    function __myId() { return __uid; }
+    function __callStatus() { return __callState; }
+    function __setCall(state) { if (__callState !== state) { __callState = state; setTimeout(__refresh, 0); } }
+    // ringing: the caller repeats "ring" on the other person's inbox until they answer
+    let __me = null, __inbox = null, __ringing = null, __ringTimer = 0;
+    function __caller() { return __ringing ? __ringing.from : ""; }
+    function __stopRinging() { clearTimeout(__ringTimer); __ringing = null; }
+    function __closeLater(r) { setTimeout(function () { if (r.on || r.keep) return; r.closed = true; clearInterval(r.beat); if (r.ws) r.ws.close(); delete __rooms[r.name]; }, 5000); }
+    function __listen(base, key, name) {   // be reachable under this name while the app is open
+      name = String(name);
+      if (__inbox) { __inbox.keep = false; __inbox.on = null; __closeLater(__inbox); }
+      __me = { base: base, key: key, name: name };
+      const inbox = __inbox = __room(base, key, "ring:" + name);
+      inbox.keep = true;
+      inbox.on = function (m) {
+        if (!m) return;
+        if (m.type === "ring" && !__line) {
+          __stopRinging();
+          __ringing = { id: String(m.id), from: String(m.from), video: !!m.video };
+          __ringTimer = setTimeout(function () { __ringing = null; __setCall("off"); }, 6000);
+          __setCall("incoming");
+        } else if (m.type === "cancel" && __ringing && __ringing.id === m.id) { __stopRinging(); __setCall("off"); }
+      };
+      return true;
+    }
+    function __call(base, key, name, video) {   // ring one person
+      __stopRinging();
+      __hangup();
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      return __open(base, key, "call:" + name + ":" + id, video, { base: base, key: key, to: String(name), id: id });
+    }
+    function __answer() {
+      const r = __ringing;
+      if (!r || !__me) return false;
+      __stopRinging();
+      return __open(__me.base, __me.key, "call:" + __me.name + ":" + r.id, r.video, null);
+    }
+    function __end() {   // the hang up button: ends a call, or says no to one that is ringing
+      const r = __ringing;
+      if (r && !__line && __me) {
+        __stopRinging();
+        const room = __room(__me.base, __me.key, "call:" + __me.name + ":" + r.id);
+        room.post({ type: "bye" });
+        __closeLater(room);
+        __setCall("off");
+        return true;
+      }
+      return __hangup();
+    }
+    function __stopCalling(line) {
+      if (!line.ringer) return;
+      clearInterval(line.ringer); clearTimeout(line.giveUp); line.ringer = 0;
+    }
+    function __open(base, key, roomName, video, target) {
+      const line = __line = { pc: null, stream: null, early: [], ringer: 0, giveUp: 0, target: target };
+      const room = line.room = __room(base, key, roomName);
+      room.name = roomName;
+      __setCall("calling");
+      const ready = navigator.mediaDevices.getUserMedia({ audio: true, video: !!video }).then(function (stream) {
+        if (__line !== line) { stream.getTracks().forEach(function (t) { t.stop(); }); return false; }
+        line.stream = stream;
+        if (video) { line.mine = __screenFor(stream, "35%"); line.mine.muted = true; __refresh(); }
+        if (!target) room.post({ type: "hello" });
+        else {
+          const inbox = __room(target.base, target.key, "ring:" + target.to);
+          inbox.name = "ring:" + target.to;
+          line.inbox = inbox;
+          const ring = function () { inbox.post({ type: "ring", id: target.id, from: __me ? __me.name : "Someone", video: !!video }); };
+          ring();
+          line.ringer = setInterval(ring, 2000);
+          line.giveUp = setTimeout(function () { if (__line === line) __hangup(); }, 45000);
+        }
+        return true;
+      }).catch(function () { if (__line === line) __hangup(); return false; });
+      function peer() {
+        if (line.pc) line.pc.close();
+        const pc = line.pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        line.stream.getTracks().forEach(function (t) { pc.addTrack(t, line.stream); });
+        pc.onicecandidate = function (e) { if (e.candidate) room.post({ type: "ice", ice: e.candidate }); };
+        pc.ontrack = function (e) {
+          if (line.sound && line.sound.srcObject === e.streams[0]) return;
+          if (video) line.sound = __screenFor(e.streams[0], "100%");
+          else { line.sound = new Audio(); line.sound.srcObject = e.streams[0]; }
+          const p = line.sound.play();
+          if (p) p.catch(function () {});
+          __refresh();
+        };
+        pc.onconnectionstatechange = function () {
+          if (pc.connectionState === "connected") __setCall("connected");
+          else if (pc.connectionState === "failed") __setCall("failed");
+        };
+        return pc;
+      }
+      let queue = ready;   // messages are handled one at a time, in order
+      room.on = function (m) {
+        queue = queue.then(async function (ok) {
+          if (__line !== line || !line.stream || !m) return true;
+          if (m.type === "hello") {
+            __stopCalling(line);
+            const pc = peer();
+            await pc.setLocalDescription(await pc.createOffer());
+            room.post({ type: "offer", sdp: pc.localDescription });
+          } else if (m.type === "offer") {
+            const pc = peer();
+            await pc.setRemoteDescription(m.sdp);
+            await pc.setLocalDescription(await pc.createAnswer());
+            room.post({ type: "answer", sdp: pc.localDescription });
+            line.early.splice(0).forEach(function (i) { pc.addIceCandidate(i).catch(function () {}); });
+          } else if (m.type === "answer" && line.pc) {
+            await line.pc.setRemoteDescription(m.sdp);
+            line.early.splice(0).forEach(function (i) { line.pc.addIceCandidate(i).catch(function () {}); });
+          } else if (m.type === "ice") {
+            if (line.pc && line.pc.remoteDescription) await line.pc.addIceCandidate(m.ice);
+            else line.early.push(m.ice);
+          } else if (m.type === "bye") __hangup(true);
+          return true;
+        }).catch(function () { return true; });
+      };
+      return true;
+    }
+    function __screenFor(stream, width) {
+      const v = document.createElement("video");
+      v.srcObject = stream; v.autoplay = true; v.setAttribute("playsinline", ""); v.style.width = width;
+      return v;
+    }
+    function __callView(parent) {   // the other person, then you (small); empty when there is no video call
+      if (!__line) return;
+      for (const v of [__line.sound, __line.mine]) {
+        if (!v || !v.style || !v.style.width) continue;
+        parent.appendChild(v);
+        const p = v.play && v.play();
+        if (p) p.catch(function () {});
+      }
+    }
+    function __hangup(quiet) {
+      const line = __line;
+      if (!line) return true;
+      __line = null;
+      if (line.ringer && line.inbox) line.inbox.post({ type: "cancel", id: line.target.id });
+      __stopCalling(line);
+      if (!quiet) line.room.post({ type: "bye" });
+      if (line.pc) line.pc.close();
+      if (line.stream) line.stream.getTracks().forEach(function (t) { t.stop(); });
+      line.room.on = null;
+      __closeLater(line.room);
+      for (const v of [line.sound, line.mine]) if (v && v.remove) v.remove();
+      __setCall("off");
+      return true;
+    }
+    function __shape(svg, kind, a, color, extra) {   // positions are from 0 to 100
+      if (kind === "sprite") {
+        const ns = "http://www.w3.org/2000/svg", w = Math.max(0, a[3]), h = Math.max(0, a[4]);
+        const frames = Math.max(1, Math.floor(extra.frames)), f = ((Math.floor(extra.frame) % frames) + frames) % frames;
+        if (frames > 1 || extra.rotate) {
+          const g = document.createElementNS(ns, "g"), box = document.createElementNS(ns, "svg"), pic = document.createElementNS(ns, "image");
+          if (extra.rotate) g.setAttribute("transform", "rotate(" + extra.rotate + " " + (a[1] + w / 2) + " " + (a[2] + h / 2) + ")");
+          const b = { x: a[1], y: a[2], width: w, height: h, viewBox: f + " 0 1 1", preserveAspectRatio: "none" };
+          for (const k in b) box.setAttribute(k, b[k]);
+          const p = { href: a[0], x: 0, y: 0, width: frames, height: 1, preserveAspectRatio: "none" };
+          for (const k in p) pic.setAttribute(k, p[k]);
+          box.appendChild(pic); g.appendChild(box); svg.appendChild(g);
+          return;
+        }
+        const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
+        const set = { href: a[0], x: a[1], y: a[2], width: Math.max(0, a[3]), height: Math.max(0, a[4]) };
+        for (const k in set) img.setAttribute(k, set[k]);
+        svg.appendChild(img);
+        return;
+      }
+      const el = document.createElementNS("http://www.w3.org/2000/svg", kind === "label" ? "text" : kind === "triangle" ? "polygon" : kind);
+      const set = function (names, values) { names.forEach(function (n, i) { el.setAttribute(n, values[i]); }); };
+      if (kind === "circle") set(["cx", "cy", "r", "fill"], [a[0], a[1], a[2], color]);
+      else if (kind === "rect") set(["x", "y", "width", "height", "fill"], [a[0], a[1], a[2], a[3], color]);
+      else if (kind === "triangle") set(["points", "fill"], [a[0] + "," + a[1] + " " + a[2] + "," + a[3] + " " + a[4] + "," + a[5], color]);
+      else if (kind === "line") set(["x1", "y1", "x2", "y2", "stroke", "stroke-width"], [a[0], a[1], a[2], a[3], color, 1]);
+      else { set(["x", "y", "fill", "font-size", "text-anchor"], [a[0], a[1], color, 7, "middle"]); el.textContent = String(a[2]); }
+      svg.appendChild(el);
+    }
+    let __audio = null;
+    function __sound(name) {   // beep, coin, win, boom, or the address of a sound file
+      try {
+        const tunes = { beep: [660], coin: [988, 1319], win: [523, 659, 784, 1047], boom: [110, 70] };
+        if (!tunes.hasOwnProperty(name)) { const p = new Audio(name).play(); if (p && p.catch) p.catch(function () {}); return; }
+        __audio = __audio || new (window.AudioContext || window.webkitAudioContext)();
+        if (__audio.resume) __audio.resume();
+        tunes[name].forEach(function (f, i) {
+          const o = __audio.createOscillator(), g = __audio.createGain(), t = __audio.currentTime + i * 0.09;
+          o.frequency.value = f; o.type = name === "boom" ? "sawtooth" : "square"; g.gain.value = 0.08;
+          o.connect(g); g.connect(__audio.destination); o.start(t); o.stop(t + 0.09);
+        });
+      } catch (e) { /* no sound on this device */ }
+    }
+    const __swipes = {};
+    (function () {
+      if (typeof document === "undefined" || !document.addEventListener) return;
+      let x = 0, y = 0;
+      const go = function (d) { if (__swipes[d]) __swipes[d](); };
+      document.addEventListener("touchstart", function (e) { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+      document.addEventListener("touchend", function (e) {
+        const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+        go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      });
+      document.addEventListener("keydown", function (e) { if (e.key && e.key.indexOf("Arrow") === 0) go(e.key.slice(5).toLowerCase()); });
+    })();
+    const __timers = [];
+    function __every(seconds, fn) {
+      if (seconds >= 0.1 || typeof requestAnimationFrame !== "function") { __timers.push(setInterval(fn, seconds * 1000)); return; }
+      // fast timers follow the screen's own refresh, and catch up if the screen is slower
+      const timer = { frames: true, stopped: false };
+      let last = null, waited = 0;
+      function step(now) {
+        if (timer.stopped) return;
+        if (last !== null) waited += Math.min(now - last, 100);
+        last = now;
+        while (waited >= seconds * 1000 - 1 && !timer.stopped) { waited -= seconds * 1000; fn(); }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+      __timers.push(timer);
+    }
+    const __videos = {}, __rails = {};
+    function __video(parent, id, src, autoplay, loop, tag) {   // the same player is kept while the screen redraws
+      const key = __page + id + "|" + src;
+      let v = __videos[key];
+      if (!v) {
+        v = __videos[key] = document.createElement(tag || "video");
+        v.src = src; v.controls = true; v.loop = loop; v.style.width = "100%";
+        v.setAttribute("playsinline", "");
+        if (autoplay) { v.autoplay = true; v.muted = true; }   // browsers only autoplay without sound
+      }
+      parent.appendChild(v);
+    }
+    let __page = "", __atBottom = null, __endSeen = -1;
+    const __watchers = {};
+    function __bottom(size) {   // once for each length of the content
+      if (__atBottom && size !== __endSeen) { __endSeen = size; __atBottom(); }
+    }
+    if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("scroll", function () {
+      const page = document.documentElement;
+      if (window.innerHeight + window.scrollY >= page.scrollHeight - 120) __bottom(page.scrollHeight);
+    });
+    function __pager(el, key) {   // full-height pages that snap; only the video on screen plays
+      el.style.height = "75vh"; el.style.overflowY = "auto"; el.style.scrollSnapType = "y mandatory"; el.style.gap = "0";
+      el.onscroll = function () {
+        __rails[key] = el.scrollTop;
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 10) __bottom(el.scrollHeight);
+      };
+      setTimeout(function () {
+        el.scrollTop = __rails[key] || 0;
+        if (typeof IntersectionObserver === "undefined") return;
+        if (__watchers[key]) __watchers[key].disconnect();
+        const watch = __watchers[key] = new IntersectionObserver(function (seen) {
+          seen.forEach(function (s) {
+            if (!s.isIntersecting) return s.target.pause();
+            s.target.muted = s.target.muted || !s.target.dataset.touched;
+            const playing = s.target.play();
+            if (playing) playing.catch(function () {});
+          });
+        }, { root: el, threshold: 0.6 });
+        el.querySelectorAll("video").forEach(function (v) { v.autoplay = false; watch.observe(v); });
+      }, 0);
+    }
+    function __rail(el, key) {   // a sideways list: scrolls, and stays where it was after a redraw
+      el.style.overflowX = "auto";
+      el.onscroll = function () { __rails[key] = el.scrollLeft; };
+      setTimeout(function () { el.scrollLeft = __rails[key] || 0; }, 0);
+    }
+    function __patch(old, fresh) {   // change only what is different, so nothing flickers
+      const next = Array.from(fresh.childNodes);
+      next.forEach(function (b, i) {
+        const a = old.childNodes[i];
+        if (!a) { old.appendChild(b); return; }
+        if (a.nodeName !== b.nodeName) { old.replaceChild(b, a); return; }
+        if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+        Array.from(a.attributes).forEach(function (x) { if (!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
+        Array.from(b.attributes).forEach(function (x) { if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); });
+        a.onclick = b.onclick;
+        a.onpointerdown = b.onpointerdown;
+        __patch(a, b);
+      });
+      while (old.childNodes.length > next.length) old.removeChild(old.lastChild);
+    }
+    function __mount(name, args) { __timers.splice(0).forEach(function (t) { if (t && t.frames) t.stopped = true; else clearInterval(t); }); Object.keys(__swipes).forEach(function (d) { delete __swipes[d]; }); __atBottom = null; __endSeen = -1; Object.keys(__rails).forEach(function (k) { delete __rails[k]; }); __micStop(); __hangup(); __leaveRooms(); [__held, __controls, __knobs].forEach(function (o) { Object.keys(o).forEach(function (k) { delete o[k]; }); }); Object.keys(__videos).forEach(function (k) { __videos[k].pause(); delete __videos[k]; }); __current = name; __currentArgs = args || {}; __sync = null; __tableChanged = null; __screens[name](document.getElementById("app"), __currentArgs); if (document.documentElement && document.documentElement.style) document.documentElement.style.touchAction = (__swipes.up || __swipes.down) ? "none" : (__swipes.left || __swipes.right) ? "pan-y" : ""; __tabBar(name); }
+    function __go(name, args) { __stack.push({ name: __current, args: __currentArgs }); __mount(name, args); }
+    function __back() { if (__stack.length > 0) { const prev = __stack.pop(); __mount(prev.name, prev.args); } }
+    const __TABS = [];
+    __mount("Home");
+  </script>
+</body>
+</html>

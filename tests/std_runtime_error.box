@@ -1,0 +1,6 @@
+items = [1, "a"]
+try {
+  print sort(items)
+} catch e {
+  print "caught: {e}"
+}

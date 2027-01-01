@@ -1,0 +1,1 @@
+ERROR: [Line 2] Module 'hdr_priv_file' is private. Add 'share' to the top of that file: I ibrion and share I

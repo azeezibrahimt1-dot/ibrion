@@ -1,0 +1,21 @@
+I ibrion I
+app "Ibrion 3D"
+
+screen Home {
+  state turn = 30
+  state tilt = 20
+
+  swipe left { turn -= 30 }
+  swipe right { turn += 30 }
+  canvas background #0F172A {
+    triangle 5, 95, 20, 75, 35, 95 color #F472B6
+    cube 30, 50, 30, turn, tilt color #38BDF8
+    pyramid 72, 50, 28, turn, tilt color #FBBF24
+  }
+  row {
+    button "Left" on tap { turn -= 15 }
+    button "Right" on tap { turn += 15 }
+    button "Up" on tap { tilt += 15 }
+    button "Down" on tap { tilt -= 15 }
+  }
+}

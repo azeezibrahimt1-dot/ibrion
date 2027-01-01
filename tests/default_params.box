@@ -1,0 +1,10 @@
+fn greet(name, hi = "Hello") {
+  return hi + ", " + name
+}
+print greet("Ade")
+print greet("Bisi", "Hi")
+fn area(w, h = w) {
+  return w * h
+}
+print area(3)
+print area(3, 4)

@@ -2,8 +2,13 @@ name: Build Arena APK
 
 on:
   push:
+    branches: [main]
     paths:
-      - ibrion.zip
+      - examples/arena_3d.box
+      - examples/models/**
+      - 'ibrion*.js'
+      - ibrion_3d_runtime.kt
+      - android-template/**
       - .github/workflows/arena.yml
   workflow_dispatch:
 
@@ -28,10 +33,7 @@ jobs:
           key: arena-debug-keystore
 
       - name: Make the Android project
-        run: |
-          unzip -q -o ibrion.zip -d src
-          cd src
-          node ibrion.js examples/arena_3d.box --android ../app-project
+        run: node ibrion.js examples/arena_3d.box --android app-project
 
       - name: Build the APK
         run: |
@@ -45,6 +47,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view arena-latest > /dev/null 2>&1 || gh release create arena-latest --title "Arena 3D (latest)" --notes "Built automatically from ibrion.zip"
+          gh release view arena-latest > /dev/null 2>&1 || gh release create arena-latest --title "Arena 3D (latest)" --notes "Built automatically from the repository"
           gh release upload arena-latest arena.apk --clobber
           

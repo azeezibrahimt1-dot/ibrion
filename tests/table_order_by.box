@@ -1,0 +1,12 @@
+table T {
+  id: number
+  name: text
+  n: number
+}
+save T { name: "b", n: 3 }
+save T { name: "a", n: 10 }
+save T { name: "c", n: 1 }
+for r in find T order by n { print r.name }
+for r in find T order by name desc { print r.name }
+for r in find T where n > 1 order by n desc { print r.name }
+print len(find T where n > 1)

@@ -1,0 +1,6 @@
+screen A {
+  button "x" on tap { go B(oops: 1) }
+}
+screen B {
+  text "b"
+}

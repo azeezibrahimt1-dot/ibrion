@@ -1,0 +1,38 @@
+app "New"
+table Items {
+  id: number
+  name: text
+}
+widget Line(label: text, n: number) {
+  row padding 4 background #f5f5f5 {
+    text "{label}: {n}" color #1E88E5   # a real comment
+    button "Del {n}" on tap { delete Items where id == n }
+  }
+}
+widget Card(title: text) {
+  column {
+    text title bold
+    Line(title, 1)
+  }
+}
+screen Home {
+  state items = find Items
+  state reply = none
+  state photo = "a.png"
+  column {
+    image photo width 100aw height 30ah alt "Photo"
+    Card("Top")
+    list items as it {
+      Line(it.name, it.id)
+    }
+    button "Add" on tap { save Items { name: "Soap" } }
+    button "Send" on tap {
+      try {
+        reply = post "https://example.com" { user: "Abdul", n: 2 }
+        toast "Sent"
+      } catch {
+        toast "Fail"
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+ERROR: [Line 3] calc cannot multiply two sizes (like 2aw * 3ah). Multiply a size by a plain number instead

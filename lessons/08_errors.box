@@ -1,0 +1,14 @@
+# Lesson 8: try / catch / fail
+fn check(n: number) -> number {
+  if n < 0 {
+    fail "negative number"       # fail raises your own error
+  }
+  return n
+}
+try {
+  print check(5)
+  print check(-1)
+  print "not reached"
+} catch e {
+  print "caught: {e}"
+}

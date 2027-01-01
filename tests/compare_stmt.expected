@@ -1,0 +1,1 @@
+ERROR: [Line 2] A comparison cannot stand alone as a statement. Did you mean 'x! = ...' (a fixed value) or 'x = ...' (change it)? A comparison like 'x != ...' belongs inside 'if' or 'while'.

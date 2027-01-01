@@ -1,0 +1,13 @@
+print type(1)
+print type("x")
+print type([])
+print type({ a: 1 })
+print type(none)
+print commas(1234567)
+print commas(1234.5)
+print commas(1234.567, 2)
+print len(today())
+print len(time())
+print now() > 0
+r = random(6)
+print r >= 1 and r <= 6

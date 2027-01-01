@@ -1,0 +1,2 @@
+package "needsnew" version "1.0.0"
+uses oldlib "1.5"

@@ -1,0 +1,12 @@
+d = date(2026, 12, 25)
+print formatDate(d)
+print formatDate(d, "dddd, DD MMM YYYY")
+print formatDate(d, "MMMM D")
+print formatDate(addDays(d, 10))
+print daysBetween(date(2026, 12, 18), d)
+print formatDate(date(2024, 2, 29), "YYYY/MM/DD HH:mm")
+try {
+  print date(2026, 2, 30)
+} catch e {
+  print e
+}

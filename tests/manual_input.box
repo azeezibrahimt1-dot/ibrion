@@ -1,0 +1,4 @@
+screen Home {
+  manual state c = 0
+  input c
+}

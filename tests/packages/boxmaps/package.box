@@ -1,0 +1,2 @@
+package "boxmaps" version "1.2.0"
+uses geometry "1.1"

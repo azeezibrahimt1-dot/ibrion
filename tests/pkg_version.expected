@@ -1,0 +1,1 @@
+ERROR: [Line 1] Package 'needsnew' needs 'oldlib' 1.5, but version 1.0.0 is installed

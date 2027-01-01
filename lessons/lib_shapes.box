@@ -1,0 +1,9 @@
+I ibrion and share I
+# Lesson 11 helper file. 'share' in the header lets other files import it.
+private fn square(n: number) -> number {   # private: hidden from other files
+  return n * n
+}
+fn area(side: number) -> number {
+  return square(side)                       # inside this file it is fine
+}
+pi = 3.14

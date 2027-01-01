@@ -1,0 +1,11 @@
+where = 5
+text = "hi"
+row = [1]
+fn f(on, column) {
+  return on + column
+}
+print where, text, row, f(1, 2)
+let state = 3
+for input in [1, 2] {
+  print input + state
+}

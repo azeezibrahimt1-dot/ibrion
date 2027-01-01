@@ -1,0 +1,4 @@
+strict
+fn f(a: number) {
+  return a
+}

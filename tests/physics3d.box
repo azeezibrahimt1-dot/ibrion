@@ -1,0 +1,5 @@
+I ibrion I
+solids = [[3, -3, 1.2, 1.2, 1.2]]
+print floor3d(solids, 3, -3)
+print blocked3d(solids, 3, 0, -3)
+print hit3d(0, 1, 0, 0.2, 1, 0, 0.5)

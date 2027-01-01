@@ -1,0 +1,20 @@
+# Lesson 6: functions
+fn total(price: number, qty: number) -> number {
+  return price * qty
+}
+fn greet(name) {                  # types are optional
+  return "Hello, {name}!"
+}
+fn factorial(n: number) -> number {
+  if n <= 1 {
+    return 1
+  }
+  return n * factorial(n - 1)     # a function can call itself
+}
+
+print total(1500, 3)
+print greet("Ade")
+print factorial(5)
+print len("Ibrion")               # len, str and number are built in
+print str(5) + "!"
+print number("42") + 1

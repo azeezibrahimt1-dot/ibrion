@@ -1,0 +1,2 @@
+import hdr_old_lib
+print hdr_old_lib.one()

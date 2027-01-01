@@ -1,0 +1,4 @@
+print map([1, 2, 3], ten)
+fn ten(n) {
+  return n * 10
+}

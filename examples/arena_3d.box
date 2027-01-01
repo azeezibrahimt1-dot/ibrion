@@ -1,0 +1,646 @@
+I ibrion I
+app "Arena 3D"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+# where a health bar piece goes: over the head, or hidden
+fn bar(health, piece, y) {
+  if health > piece {
+    return y + 2.15
+  }
+  return -50
+}
+
+# glide towards where a friend was last heard, so they move smoothly
+fn glide(shown, real) {
+  if abs(real - shown) > 5 {
+    return real
+  }
+  return shown + (real - shown) * 0.2
+}
+
+# a friend's shadow stays on the ground under them (-50 hides it)
+fn under(id, ground) {
+  if id == 0 {
+    return -50
+  }
+  return ground + 0.03
+}
+
+# where a vehicle is solid: a few squares along its length
+fn body(x, z, yaw, ends, size) {
+  let fx = sin(yaw * 0.0174533)
+  let fz = cos(yaw * 0.0174533)
+  return [[x - fx * ends, z - fz * ends, size, 1.5, size], [x, z, size, 1.5, size], [x + fx * ends, z + fz * ends, size, 1.5, size]]
+}
+
+# would a vehicle standing here hit something? checks its front, middle, back and sides
+fn crash(things, x, z, yaw, half, wide) {
+  let fx = sin(yaw * 0.0174533)
+  let fz = cos(yaw * 0.0174533)
+  for along in [-1, -0.5, 0, 0.5, 1] {
+    for side in [-1, 0, 1] {
+      let px = x + fx * along * half + fz * side * wide
+      let pz = z + fz * along * half - fx * side * wide
+      if abs(px) > 28 or abs(pz) > 28 or blocked3d(things, px, 0, pz) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+screen Home {
+  # solid things: [x, z, width, height, depth]. floor3d, blocked3d and hit3d are built in
+  state solids = []
+  state walls = [[8, -13.5, 6.3, 2.4, 0.3], [5, -11, 0.3, 2.4, 5], [11, -11, 0.3, 2.4, 5], [6.1, -8.5, 2.2, 2.4, 0.3], [9.9, -8.5, 2.2, 2.4, 0.3], [6.1, -12.4, 1.6, 0.6, 1.9], [9.8, -12.5, 1.4, 0.9, 1], [-12, -14.5, 6.3, 2.4, 0.3], [-15, -12, 0.3, 2.4, 5], [-9, -12, 0.3, 2.4, 5], [-13.9, -9.5, 2.2, 2.4, 0.3], [-10.1, -9.5, 2.2, 2.4, 0.3], [-13.9, -13.4, 1.6, 0.6, 1.9], [-10.2, -13.5, 1.4, 0.9, 1], [-7, -4, 0.6, 4, 0.6], [7, -6, 0.6, 4, 0.6], [8, 3, 0.6, 4, 0.6], [-14, 9, 0.6, 4, 0.6], [15, 14, 0.6, 4, 0.6], [-18, -15, 0.6, 4, 0.6], [3, 18, 0.6, 4, 0.6], [20, -8, 0.6, 4, 0.6], [-10, 20, 0.6, 4, 0.6], [12, -20, 0.6, 4, 0.6], [-22, 2, 0.6, 4, 0.6], [24, 22, 0.6, 4, 0.6]]
+  # two crates you can push, and a ball that bounces
+  state c1x = 3
+  state c1z = -3
+  state c2x = -4
+  state c2z = 2
+  state kx = 2
+  state ky = 4
+  state kz = 3
+  state kvx = 0
+  state kvy = 0
+  state kvz = 0
+  state mapRight = true
+  # 0 = on foot, 1 = in the car, 2 = in the bus
+  state inside = 0
+  state carX = -4
+  state carZ = 8
+  state carYaw = 90
+  state busX = 6
+  state busZ = 13
+  state busYaw = 90
+  state carBusy = 0
+  state busBusy = 0
+  state camY = 7
+  state roofA = 0
+  state roofB = 0
+  state x = 0
+  state y = 0
+  state z = 0
+  state vy = 0
+  state yaw = 180
+  state cam = 0
+  state camX = 0
+  state camZ = 9
+  state jx = 0
+  state jy = 0
+  state fx = 0
+  state fz = -1
+  state still = 0
+  state moving = -50
+  state shade = 0
+  state bx = 0
+  state by = -10
+  state bz = 0
+  state bdx = 0
+  state bdz = 0
+  state life = 0
+  state t1 = 0
+  state t2 = 0
+  state t3 = 0
+  state score = 0
+  state ex = -7
+  state emx = -7
+  state ey = 0
+  state ez = -8
+  state eyaw = 0
+  state health = 100
+  state beaten = 0
+  state hurt = 0
+  state room = "arena2"
+  state joined = false
+  state wins = 0
+  state me = 0
+  state target = 0
+  state p1 = [0, -100, -50, 0, 0, 0, 0, 0]
+  state p2 = [0, -100, -50, 0, 0, 0, 0, 0]
+  state p3 = [0, -100, -50, 0, 0, 0, 0, 0]
+  state camGoal = 0
+  state tick = 0
+  state sentHits = 0
+  state f1x = 0
+  state f1y = -100
+  state f1z = 0
+  state f2x = 0
+  state f2y = -100
+  state f2z = 0
+  state f3x = 0
+  state f3y = -100
+  state f3z = 0
+  state waited = 0
+
+  receive room as m {
+    # a friend driving moves that vehicle on your screen too
+    if m.ride == 1 or m.left == 1 {
+      carX = m.vx
+      carZ = m.vz
+      carYaw = m.vyaw
+      carBusy = 0
+      if m.ride == 1 { carBusy = 40 }
+    }
+    if m.ride == 2 or m.left == 2 {
+      busX = m.vx
+      busZ = m.vz
+      busYaw = m.vyaw
+      busBusy = 0
+      if m.ride == 2 { busBusy = 40 }
+    }
+    let placed = false
+    if p1[0] == m.id or (p1[0] == 0 and p2[0] != m.id and p3[0] != m.id and not placed) {
+      if p1[0] == m.id and m.target == me and m.wins > p1[6] {
+        health = health - 25
+        sound "beep"
+      }
+      p1 = [m.id, m.x, m.y, m.z, m.yaw, m.hp, m.wins, 0]
+      placed = true
+    }
+    if p2[0] == m.id or (p2[0] == 0 and p1[0] != m.id and p3[0] != m.id and not placed) {
+      if p2[0] == m.id and m.target == me and m.wins > p2[6] {
+        health = health - 25
+        sound "beep"
+      }
+      p2 = [m.id, m.x, m.y, m.z, m.yaw, m.hp, m.wins, 0]
+      placed = true
+    }
+    if p3[0] == m.id or (p3[0] == 0 and p1[0] != m.id and p2[0] != m.id and not placed) {
+      if p3[0] == m.id and m.target == me and m.wins > p3[6] {
+        health = health - 25
+        sound "beep"
+      }
+      p3 = [m.id, m.x, m.y, m.z, m.yaw, m.hp, m.wins, 0]
+      placed = true
+    }
+  }
+
+  every 0.1 {
+    if waited < 300 { waited = waited + 1 }
+    if carBusy > 0 { carBusy = carBusy - 1 }
+    if busBusy > 0 { busBusy = busBusy - 1 }
+    if joined {
+      # 5 messages a second is kinder to a weak network than 10
+      tick = tick + 1
+      if tick >= 2 {
+        tick = 0
+        let vx = carX
+        let vz = carZ
+        let vyaw = carYaw
+        if inside == 2 {
+          vx = busX
+          vz = busZ
+          vyaw = busYaw
+        }
+        let seen = y
+        if inside > 0 { seen = -100 }
+        cloud.send(room, { id: me, x: x, y: seen, z: z, yaw: yaw, hp: health, wins: wins, target: target, ride: inside, left: 0, vx: vx, vz: vz, vyaw: vyaw })
+      }
+      # forget a friend who has been quiet for 10 seconds
+      if p1[0] != 0 { p1 = [p1[0], p1[1], p1[2], p1[3], p1[4], p1[5], p1[6], p1[7] + 1] }
+      if p2[0] != 0 { p2 = [p2[0], p2[1], p2[2], p2[3], p2[4], p2[5], p2[6], p2[7] + 1] }
+      if p3[0] != 0 { p3 = [p3[0], p3[1], p3[2], p3[3], p3[4], p3[5], p3[6], p3[7] + 1] }
+      if p1[7] > 100 { p1 = [0, -100, -50, 0, 0, 0, 0, 0] }
+      if p2[7] > 100 { p2 = [0, -100, -50, 0, 0, 0, 0, 0] }
+      if p3[7] > 100 { p3 = [0, -100, -50, 0, 0, 0, 0, 0] }
+    }
+  }
+
+  every 0.033 {
+    # the camera glides to where you swiped
+    cam = cam + (camGoal - cam) * 0.2
+    if health <= 0 { jx = 0
+      jy = 0 }
+
+    f1x = glide(f1x, p1[1])
+    f1y = glide(f1y, p1[2])
+    f1z = glide(f1z, p1[3])
+    f2x = glide(f2x, p2[1])
+    f2y = glide(f2y, p2[2])
+    f2z = glide(f2z, p2[3])
+    f3x = glide(f3x, p3[1])
+    f3y = glide(f3y, p3[2])
+    f3z = glide(f3z, p3[3])
+
+    # walk the way the camera is looking
+    let side = cos(cam * 0.0174533)
+    let turn = sin(cam * 0.0174533)
+    let mx = 0
+    let mz = 0
+    let carBody = body(carX, carZ, carYaw, 0.8, 2)
+    let busBody = body(busX, busZ, busYaw, 1.9, 2.4)
+    if inside == 0 {
+      mx = (jx * side + jy * turn) * 0.15
+      mz = (jy * side - jx * turn) * 0.15
+    }
+    # walking into a crate pushes it, unless something is behind it
+    let one = [[c1x, c1z, 1.2, 1.2, 1.2]]
+    let two = [[c2x, c2z, 1.2, 1.2, 1.2]]
+    if blocked3d(one, x + mx, y, z + mz) and not blocked3d(walls + two + carBody + busBody, c1x + mx * 3, 0, c1z + mz * 3) {
+      c1x = c1x + mx
+      c1z = c1z + mz
+    }
+    if blocked3d(two, x + mx, y, z + mz) and not blocked3d(walls + one + carBody + busBody, c2x + mx * 3, 0, c2z + mz * 3) {
+      c2x = c2x + mx
+      c2z = c2z + mz
+    }
+    let ground0 = walls + [[c1x, c1z, 1.2, 1.2, 1.2], [c2x, c2z, 1.2, 1.2, 1.2]]
+    solids = ground0 + carBody + busBody
+
+    # driving: up and down to go, left and right to steer
+    if inside == 1 {
+      let heading = carYaw - jx * 3.5
+      let nx = carX - sin(heading * 0.0174533) * jy * 0.28
+      let nz = carZ - cos(heading * 0.0174533) * jy * 0.28
+      if not crash(ground0 + busBody, nx, nz, heading, 1.5, 0.7) {
+        carX = nx
+        carZ = nz
+        carYaw = heading
+      }
+      x = carX
+      z = carZ
+      y = 0
+      yaw = carYaw
+      camGoal = carYaw + 180
+    }
+    if inside == 2 {
+      let heading = busYaw - jx * 2.5
+      let nx = busX - sin(heading * 0.0174533) * jy * 0.2
+      let nz = busZ - cos(heading * 0.0174533) * jy * 0.2
+      if not crash(ground0 + carBody, nx, nz, heading, 2.9, 0.9) {
+        busX = nx
+        busZ = nz
+        busYaw = heading
+      }
+      x = busX
+      z = busZ
+      y = 0
+      yaw = busYaw
+      camGoal = busYaw + 180
+    }
+
+    # the ball: falls, bounces, rolls and gets kicked
+    kvy = kvy - 0.015
+    ky = ky + kvy
+    let under = 0.3
+    if blocked3d(solids, kx, ky, kz) { under = floor3d(solids, kx, kz) + 0.3 }
+    if ky < under {
+      ky = under
+      kvy = bounce3d(kvy, 0.7)
+    }
+    if abs(kx + kvx) > 28 or blocked3d(solids, kx + kvx, ky, kz) { kvx = bounce3d(kvx, 0.8) } else { kx = kx + kvx }
+    if abs(kz + kvz) > 28 or blocked3d(solids, kx, ky, kz + kvz) { kvz = bounce3d(kvz, 0.8) } else { kz = kz + kvz }
+    kvx = kvx * 0.98
+    kvz = kvz * 0.98
+    if hit3d(x, y + 0.5, z, kx, ky, kz, 0.8) {
+      kvx = (kx - x) * 0.3
+      kvz = (kz - z) * 0.3
+      kvy = 0.18
+    }
+
+    if inside == 0 and abs(x + mx) < 28 and not blocked3d(solids, x + mx, y, z) { x = x + mx }
+    if inside == 0 and abs(z + mz) < 28 and not blocked3d(solids, x, y, z + mz) { z = z + mz }
+    let walking = abs(mx) + abs(mz) > 0.03
+    if walking {
+      if abs(mx) > abs(mz) {
+        if mx > 0 { yaw = 90 } else { yaw = -90 }
+      } else {
+        if mz > 0 { yaw = 0 } else { yaw = 180 }
+      }
+      fx = mx / (abs(mx) + abs(mz))
+      fz = mz / (abs(mx) + abs(mz))
+    }
+
+    # gravity
+    vy = vy - 0.015
+    y = y + vy
+    let ground = floor3d(solids, x, z)
+    if inside > 0 { ground = 0 }
+    if y <= ground {
+      y = ground
+      vy = 0
+    }
+
+    # show the standing model or the walking one (-50 hides it)
+    still = y
+    moving = -50
+    if walking and vy == 0 {
+      still = -50
+      moving = y
+    }
+    shade = ground + 0.03
+    # in a house the roof comes off and the camera moves up, so you can see
+    roofA = 0
+    roofB = 0
+    let far = 9
+    camY = 7
+    if inside == 0 and abs(x - 8) < 3 and abs(z + 11) < 2.5 { roofA = -50 }
+    if inside == 0 and abs(x + 12) < 3 and abs(z + 12) < 2.5 { roofB = -50 }
+    if roofA < 0 or roofB < 0 {
+      far = 5
+      camY = 10
+    }
+    if inside == 2 {
+      far = 12
+      camY = 9
+    }
+    if inside > 0 {
+      still = -50
+      moving = -50
+      shade = -50
+    }
+    camX = x + sin(cam * 0.0174533) * far
+    camZ = z + cos(cam * 0.0174533) * far
+
+    ey = 0
+    if joined { ey = -50 }
+    emx = ex
+    if joined { emx = -100 }
+    if health > 0 and not joined and inside == 0 {
+      if ex < x and not blocked3d(solids, ex + 0.04, 0, ez) { ex = ex + 0.04
+        eyaw = 90 }
+      if ex > x and not blocked3d(solids, ex - 0.04, 0, ez) { ex = ex - 0.04
+        eyaw = -90 }
+      if ez < z and not blocked3d(solids, ex, 0, ez + 0.04) { ez = ez + 0.04
+        eyaw = 0 }
+      if ez > z and not blocked3d(solids, ex, 0, ez - 0.04) { ez = ez - 0.04
+        eyaw = 180 }
+      if hit3d(x, y, z, ex, 0, ez, 0.7) {
+        health = health - 1
+        if hurt == 0 { sound "beep"
+          hurt = 20 }
+      }
+      if hurt > 0 { hurt = hurt - 1 }
+    }
+
+    if life > 0 {
+      life = life - 1
+      bx = bx + bdx * 0.5
+      bz = bz + bdz * 0.5
+      if blocked3d(solids, bx, by, bz) { life = 0 }
+      if life > 0 and hit3d(bx, by, bz, kx, ky, kz, 0.8) {
+        kvx = bdx * 0.4
+        kvz = bdz * 0.4
+        kvy = 0.25
+        life = 0
+      }
+      if t1 == 0 and hit3d(bx, by, bz, 0, 1.4, -6, 0.6) { t1 = -10
+        sound "coin"
+        score = score + 1
+        life = 0 }
+      if t2 == 0 and hit3d(bx, by, bz, 6, 1.4, 0, 0.6) { t2 = -10
+        sound "coin"
+        score = score + 1
+        life = 0 }
+      if t3 == 0 and hit3d(bx, by, bz, -6, 1.4, -3, 0.6) { t3 = -10
+        sound "coin"
+        score = score + 1
+        life = 0 }
+      if life > 0 and not joined and hit3d(bx, by, bz, ex, 1, ez, 0.6) {
+        beaten = beaten + 1
+        sound "coin"
+        life = 0
+        ex = -8
+        if x < 0 { ex = 8 }
+        ez = -18
+      }
+      if life > 0 and joined and hit3d(bx, by, bz, f1x, f1y + 1, f1z, 0.6) {
+        target = p1[0]
+        wins = wins + 1
+        sound "coin"
+        life = 0
+      }
+      if life > 0 and joined and hit3d(bx, by, bz, f2x, f2y + 1, f2z, 0.6) {
+        target = p2[0]
+        wins = wins + 1
+        sound "coin"
+        life = 0
+      }
+      if life > 0 and joined and hit3d(bx, by, bz, f3x, f3y + 1, f3z, 0.6) {
+        target = p3[0]
+        wins = wins + 1
+        sound "coin"
+        life = 0
+      }
+      if life == 0 { by = -10 }
+    }
+    # tell your friend about a hit at once
+    if joined and wins != sentHits {
+      sentHits = wins
+      let vx = carX
+        let vz = carZ
+        let vyaw = carYaw
+        if inside == 2 {
+          vx = busX
+          vz = busZ
+          vyaw = busYaw
+        }
+        let seen = y
+        if inside > 0 { seen = -100 }
+        cloud.send(room, { id: me, x: x, y: seen, z: z, yaw: yaw, hp: health, wins: wins, target: target, ride: inside, left: 0, vx: vx, vz: vz, vyaw: vyaw })
+    }
+  }
+
+  swipe left { camGoal = camGoal + 45 }
+  swipe right { camGoal = camGoal - 45 }
+  swipe up {
+    if inside == 0 and y <= floor3d(solids, x, z) { vy = 0.22 }
+  }
+
+  column padding 3aw gap 8 {
+    text "Health {health}   Beaten {beaten}   Targets {score} of 3" size 18 bold
+    # the map shows the whole world. Red is you, blue your friend, purple the enemy
+    if mapRight {
+      row gap 12 {
+        button "Map to left" on tap { mapRight = false }
+        canvas width 30aw height 30aw background #3F6B22 {
+          rect 58, 28, 10, 8 color #C2610C
+          rect 26, 27, 10, 8 color #C2610C
+          circle 50 + carX * 1.6, 50 + carZ * 1.6, 3 color #F59E0B
+          circle 50 + busX * 1.6, 50 + busZ * 1.6, 4 color #38BDF8
+          rect 48 + c1x * 1.6, 48 + c1z * 1.6, 4, 4 color #F97316
+          rect 48 + c2x * 1.6, 48 + c2z * 1.6, 4, 4 color #F97316
+          circle 39, 44, 2 color #14532D
+          circle 61, 40, 2 color #14532D
+          circle 63, 55, 2 color #14532D
+          circle 28, 64, 2 color #14532D
+          circle 74, 72, 2 color #14532D
+          circle 21, 26, 2 color #14532D
+          circle 55, 79, 2 color #14532D
+          circle 82, 37, 2 color #14532D
+          circle 34, 82, 2 color #14532D
+          circle 69, 18, 2 color #14532D
+          circle 15, 53, 2 color #14532D
+          circle 88, 85, 2 color #14532D
+          circle 50 + kx * 1.6, 50 + kz * 1.6, 2 color white
+          circle 50 + emx * 1.6, 50 + ez * 1.6, 3 color #7C3AED
+          circle 50 + p1[1] * 1.6, 50 + p1[3] * 1.6, 3 color #2563EB
+          circle 50 + p2[1] * 1.6, 50 + p2[3] * 1.6, 3 color #2563EB
+          circle 50 + p3[1] * 1.6, 50 + p3[3] * 1.6, 3 color #2563EB
+          circle 50 + x * 1.6, 50 + z * 1.6, 3 color #EF4444
+        }
+      }
+    } else {
+      row gap 12 {
+        canvas width 30aw height 30aw background #3F6B22 {
+          rect 58, 28, 10, 8 color #C2610C
+          rect 26, 27, 10, 8 color #C2610C
+          circle 50 + carX * 1.6, 50 + carZ * 1.6, 3 color #F59E0B
+          circle 50 + busX * 1.6, 50 + busZ * 1.6, 4 color #38BDF8
+          rect 48 + c1x * 1.6, 48 + c1z * 1.6, 4, 4 color #F97316
+          rect 48 + c2x * 1.6, 48 + c2z * 1.6, 4, 4 color #F97316
+          circle 39, 44, 2 color #14532D
+          circle 61, 40, 2 color #14532D
+          circle 63, 55, 2 color #14532D
+          circle 28, 64, 2 color #14532D
+          circle 74, 72, 2 color #14532D
+          circle 21, 26, 2 color #14532D
+          circle 55, 79, 2 color #14532D
+          circle 82, 37, 2 color #14532D
+          circle 34, 82, 2 color #14532D
+          circle 69, 18, 2 color #14532D
+          circle 15, 53, 2 color #14532D
+          circle 88, 85, 2 color #14532D
+          circle 50 + kx * 1.6, 50 + kz * 1.6, 2 color white
+          circle 50 + emx * 1.6, 50 + ez * 1.6, 3 color #7C3AED
+          circle 50 + p1[1] * 1.6, 50 + p1[3] * 1.6, 3 color #2563EB
+          circle 50 + p2[1] * 1.6, 50 + p2[3] * 1.6, 3 color #2563EB
+          circle 50 + p3[1] * 1.6, 50 + p3[3] * 1.6, 3 color #2563EB
+          circle 50 + x * 1.6, 50 + z * 1.6, 3 color #EF4444
+        }
+        button "Map to right" on tap { mapRight = true }
+      }
+    }
+    if not joined {
+      input room
+      button "Play with a friend" on tap {
+        joined = true
+        me = floor(random(1, 1000000))
+        x = random(-6, 6)
+        health = 100
+      }
+    }
+    if joined { text "Online in {room}. Your hits: {wins}" }
+    text "Swipe to look or jump. Walk into a house, or get in the car or bus"
+    if health <= 0 {
+      text "Game over" size 24 bold color #DC2626
+      button "Play again" on tap {
+        health = 100
+        inside = 0
+        beaten = 0
+        score = 0
+        t1 = 0
+        t2 = 0
+        t3 = 0
+        x = 0
+        z = 0
+        ex = -7
+        ez = -8
+      }
+    }
+    if waited < 300 { text "Black box? The arena is still loading (up to 30 seconds)" }
+    scene3d height 36ah background #7DD3FC {
+      camera3d camX, camY, camZ lookAt x, 1, z
+      light sun 45, 60
+      model "models/sky.glb", 0, 0, 0
+      model "models/floor.glb", 0, 0, 0
+      model "models/forest.glb", 0, 0, 0
+      model "models/home.glb", 8, 0, -11
+      model "models/roof.glb", 8, roofA, -11
+      model "models/home.glb", -12, 0, -12
+      model "models/roof.glb", -12, roofB, -12
+      model "models/car.glb", carX, 0, carZ rotate carYaw
+      model "models/bus.glb", busX, 0, busZ rotate busYaw
+      model "models/crate.glb", c1x, 0, c1z
+      model "models/crate.glb", c2x, 0, c2z
+      model "models/football.glb", kx, ky, kz
+      model "models/target.glb", 0, t1, -6
+      model "models/target.glb", 6, t2, 0 rotate 90
+      model "models/target.glb", -6, t3, -3
+      model "models/ball.glb", bx, by, bz
+      model "models/enemy.glb", ex, ey, ez rotate eyaw
+      model "models/shadow.glb", ex, ey + 0.03, ez
+      model "models/friend.glb", f1x, f1y, f1z rotate p1[4]
+      model "models/shadow.glb", f1x, under(p1[0], floor3d(solids, f1x, f1z)), f1z
+      model "models/hp.glb", f1x + cos(cam * 0.0174533) * -0.39, bar(p1[5], 0, f1y), f1z - sin(cam * 0.0174533) * -0.39 rotate cam
+      model "models/hp.glb", f1x + cos(cam * 0.0174533) * -0.13, bar(p1[5], 25, f1y), f1z - sin(cam * 0.0174533) * -0.13 rotate cam
+      model "models/hp.glb", f1x + cos(cam * 0.0174533) * 0.13, bar(p1[5], 50, f1y), f1z - sin(cam * 0.0174533) * 0.13 rotate cam
+      model "models/hp.glb", f1x + cos(cam * 0.0174533) * 0.39, bar(p1[5], 75, f1y), f1z - sin(cam * 0.0174533) * 0.39 rotate cam
+      model "models/friend.glb", f2x, f2y, f2z rotate p2[4]
+      model "models/shadow.glb", f2x, under(p2[0], floor3d(solids, f2x, f2z)), f2z
+      model "models/hp.glb", f2x + cos(cam * 0.0174533) * -0.39, bar(p2[5], 0, f2y), f2z - sin(cam * 0.0174533) * -0.39 rotate cam
+      model "models/hp.glb", f2x + cos(cam * 0.0174533) * -0.13, bar(p2[5], 25, f2y), f2z - sin(cam * 0.0174533) * -0.13 rotate cam
+      model "models/hp.glb", f2x + cos(cam * 0.0174533) * 0.13, bar(p2[5], 50, f2y), f2z - sin(cam * 0.0174533) * 0.13 rotate cam
+      model "models/hp.glb", f2x + cos(cam * 0.0174533) * 0.39, bar(p2[5], 75, f2y), f2z - sin(cam * 0.0174533) * 0.39 rotate cam
+      model "models/friend.glb", f3x, f3y, f3z rotate p3[4]
+      model "models/shadow.glb", f3x, under(p3[0], floor3d(solids, f3x, f3z)), f3z
+      model "models/hp.glb", f3x + cos(cam * 0.0174533) * -0.39, bar(p3[5], 0, f3y), f3z - sin(cam * 0.0174533) * -0.39 rotate cam
+      model "models/hp.glb", f3x + cos(cam * 0.0174533) * -0.13, bar(p3[5], 25, f3y), f3z - sin(cam * 0.0174533) * -0.13 rotate cam
+      model "models/hp.glb", f3x + cos(cam * 0.0174533) * 0.13, bar(p3[5], 50, f3y), f3z - sin(cam * 0.0174533) * 0.13 rotate cam
+      model "models/hp.glb", f3x + cos(cam * 0.0174533) * 0.39, bar(p3[5], 75, f3y), f3z - sin(cam * 0.0174533) * 0.39 rotate cam
+      for i in 0 to 3 {
+        model "models/hp.glb", x + cos(cam * 0.0174533) * (i * 0.26 - 0.39), bar(health, i * 25, still + moving + 50), z - sin(cam * 0.0174533) * (i * 0.26 - 0.39) rotate cam
+      }
+      model "models/shadow.glb", x, shade, z
+      model "models/player.glb", x, still, z rotate yaw
+      model "models/walk.glb", x, moving, z rotate yaw
+    }
+    row gap 16 {
+      joystick jx, jy
+      column gap 8 {
+        button "JUMP" on tap {
+          if inside == 0 and y <= floor3d(solids, x, z) { vy = 0.22 }
+        }
+        button "GET IN / OUT" background #2563EB color white on tap {
+          if inside == 0 {
+            if health > 0 and carBusy == 0 and abs(x - carX) + abs(z - carZ) < 3.5 {
+              inside = 1
+            } elif health > 0 and busBusy == 0 and abs(x - busX) + abs(z - busZ) < 5 {
+              inside = 2
+            } else {
+              toast "Walk up to the car or the bus first"
+            }
+          } else {
+            # step out on the left, or the right, or behind
+            let h = yaw * 0.0174533
+            let vehicle = body(carX, carZ, carYaw, 0.8, 2) + body(busX, busZ, busYaw, 1.9, 2.4)
+            let spots = [[cos(h) * 2.2, -sin(h) * 2.2], [-cos(h) * 2.2, sin(h) * 2.2], [-sin(h) * 4.8, -cos(h) * 4.8]]
+            let done = false
+            for s in spots {
+              if not done and abs(x + s[0]) < 28 and abs(z + s[1]) < 28 and not blocked3d(walls + vehicle, x + s[0], 0, z + s[1]) {
+                done = true
+                if joined {
+                  let vx = carX
+                  let vz = carZ
+                  let vyaw = carYaw
+                  if inside == 2 {
+                    vx = busX
+                    vz = busZ
+                    vyaw = busYaw
+                  }
+                  cloud.send(room, { id: me, x: x + s[0], y: 0, z: z + s[1], yaw: yaw, hp: health, wins: wins, target: target, ride: 0, left: inside, vx: vx, vz: vz, vyaw: vyaw })
+                }
+                x = x + s[0]
+                z = z + s[1]
+                inside = 0
+                camGoal = cam
+              }
+            }
+            if not done { toast "No room to get out here. Drive forward a little" }
+          }
+        }
+        button "SHOOT" background #DC2626 color white on tap {
+          if inside == 0 {
+            bx = x
+            by = y + 1.1
+            bz = z
+            bdx = fx
+            bdz = fz
+            life = 30
+          }
+        }
+      }
+    }
+  }
+}

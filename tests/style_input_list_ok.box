@@ -1,0 +1,13 @@
+# styles on an input box and on lists
+screen A {
+  state name = ""
+  state items = ["a", "b"]
+  column {
+    input name size 20 bold color blue background yellow padding 8 center placeholder "Your name" required
+    list items padding 12 background gray gap 3
+    list items as it gap 4 background blue {
+      text "{it}" color white
+    }
+  }
+}
+print "input and list styles ok"

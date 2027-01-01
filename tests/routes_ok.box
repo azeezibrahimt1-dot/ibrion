@@ -1,0 +1,21 @@
+routes {
+  home: Home
+  settings: Settings
+}
+
+screen Home {
+  column {
+    text "Welcome"
+    button "Settings" on tap { go settings }
+  }
+}
+
+screen Settings {
+  column {
+    text "Settings"
+    button "Back" on tap { back }
+    button "Home by screen name" on tap { go Home }
+  }
+}
+
+print "routes ok"

@@ -1,0 +1,11 @@
+I ibrion I
+fn askAge() -> number {
+  collect number age "Age?"
+  return age
+}
+app "T4"
+screen Home {
+  column {
+    text "{askAge()}"
+  }
+}

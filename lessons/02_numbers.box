@@ -1,0 +1,12 @@
+# Lesson 2: numbers
+print 7 + 3
+print 7 - 3
+print 7 * 3
+print 7 / 2
+print 17 % 5          # % gives the remainder
+print((2 + 3) * 4)    # brackets go first
+
+x = 10
+x = x + 1
+print x
+print -x

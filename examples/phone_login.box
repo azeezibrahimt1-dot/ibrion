@@ -1,0 +1,32 @@
+I ibrion I
+app "Phone Login"
+needs contacts "Find your friends"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+screen Home {
+  state phone = "+234"
+  state code = ""
+  state me = none
+  state friends = []
+
+  if me == none {
+    input phone
+    button "Send code" on tap {
+      try {
+        cloud.sendCode(phone)
+        toast "Check your messages"
+      } catch e { toast "{e}" }
+    }
+    input code placeholder "Code from SMS"
+    button "Log in" on tap {
+      try { me = cloud.verifyCode(phone, code) } catch e { toast "{e}" }
+    }
+  } else {
+    text "Logged in as {me}"
+  }
+
+  button "Show contacts" on tap { friends = contacts.list() }
+  list friends as f {
+    text "{f.name}: {f.phone}"
+  }
+}

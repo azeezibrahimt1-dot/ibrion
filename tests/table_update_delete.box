@@ -1,0 +1,14 @@
+table Orders {
+  id: number
+  item: text
+  price: number
+}
+save Orders { item: "Soap", price: 1500 }
+save Orders { item: "Bag", price: 4000 }
+save Orders { item: "Pen", price: 200 }
+update Orders where price < 2000 { price: price + 100 }
+delete Orders where item == "Bag"
+rows = find Orders
+for r in rows {
+  print "{r.id} {r.item} {r.price}"
+}

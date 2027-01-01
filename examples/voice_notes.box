@@ -1,0 +1,23 @@
+I ibrion I
+app "Voice and Video"
+needs camera "Record a short video", microphone "Record voice notes"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+screen Home {
+  state note = none
+  state clip = none
+  state status = "Hold the button to talk"
+
+  text "{status}"
+  button "Hold to talk" on press {
+    status = "Recording"
+    microphone.start()
+  } on release {
+    note = microphone.stop()
+    status = "Hold the button to talk"
+  }
+  if note != none { audio note }
+
+  button "Record video" on tap { clip = camera.recordVideo() }
+  if clip != none { video clip }
+}

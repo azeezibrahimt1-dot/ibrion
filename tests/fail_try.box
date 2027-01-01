@@ -1,0 +1,12 @@
+fn check(n: number) -> number {
+  if n < 0 {
+    fail "negative number"
+  }
+  return n
+}
+try {
+  print check(5)
+  print check(-1)
+} catch e {
+  print "caught: {e}"
+}

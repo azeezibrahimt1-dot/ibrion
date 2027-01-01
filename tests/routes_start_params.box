@@ -1,0 +1,6 @@
+routes {
+  home: Home
+}
+screen Home(id: number) {
+  text "x"
+}

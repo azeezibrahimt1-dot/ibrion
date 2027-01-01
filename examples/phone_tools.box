@@ -1,0 +1,16 @@
+I ibrion I
+app "Phone Tools"
+needs camera, location
+screen Home {
+  state note = ""
+  state photo = none
+  state place = ""
+  input note placeholder "Write a long note" multiline
+  button "Take photo" on tap { photo = camera.take() }
+  if photo != none { image photo alt "Your photo" }
+  button "Where am I" on tap {
+    let here = location.get()
+    if here != none { place = "{here.lat}, {here.lng}" }
+  }
+  text "{place}"
+}

@@ -1,0 +1,144 @@
+I ibrion I
+app "Scientific Calculator"
+
+fn press(shown: text, key: text, fresh: bool) -> text {
+  if fresh or shown == "0" {
+    if key == "." { return "0." }
+    return key
+  }
+  if key == "." and contains(shown, ".") { return shown }
+  return shown + key
+}
+
+fn tidy(x: number) -> text {
+  return str(round(x, 10))
+}
+
+fn single(name: text, x: number, degrees: bool) -> number {
+  angle = x
+  if degrees { angle = calc(x * pi / 180) }
+  if name == "sin" { return sin(angle) }
+  if name == "cos" { return cos(angle) }
+  if name == "tan" { return tan(angle) }
+  if name == "ln" { return ln(x) }
+  if name == "log10" { return log10(x) }
+  if name == "sqrt" { return sqrt(x) }
+  if name == "square" { return x * x }
+  if name == "flip" { return 1 / x }
+  return 0 - x
+}
+
+fn apply(a: number, b: number, op: text) -> number {
+  if op == "+" { return a + b }
+  if op == "-" { return a - b }
+  if op == "*" { return a * b }
+  if op == "/" { return a / b }
+  return power(a, b)
+}
+
+screen Home {
+  state shown = "0"
+  state first = 0
+  state op = ""
+  state fresh = true
+  state degrees = true
+
+  column padding 3aw gap 6 background #0F172A {
+    text "{shown}" size 40 bold color white right
+    switch degrees "Degrees (off = radians)" color white
+    row gap 6 {
+      button "sin" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("sin", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+      button "cos" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("cos", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+      button "tan" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("tan", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+      button "xʸ" width 21aw height 7ah radius 12 font-size 18 background #B45309 color white on tap { try {
+          first = number(shown)
+          op = "^"
+          fresh = true
+        } catch { shown = "Error" } }
+    }
+    row gap 6 {
+      button "ln" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("ln", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+      button "log" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("log10", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+      button "√" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("sqrt", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+      button "x²" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("square", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+    }
+    row gap 6 {
+      button "1/x" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("flip", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+      button "π" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { shown = tidy(calc(pi))
+        fresh = true }
+      button "e" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { shown = tidy(calc(e))
+        fresh = true }
+      button "±" width 21aw height 7ah radius 12 font-size 18 background #1E40AF color white on tap { try { shown = tidy(single("negate", number(shown), degrees)) } catch { shown = "Error" }
+        fresh = true }
+    }
+    row gap 6 {
+      button "7" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "7", fresh)
+        fresh = false }
+      button "8" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "8", fresh)
+        fresh = false }
+      button "9" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "9", fresh)
+        fresh = false }
+      button "÷" width 21aw height 7ah radius 12 font-size 18 background #B45309 color white on tap { try {
+          first = number(shown)
+          op = "/"
+          fresh = true
+        } catch { shown = "Error" } }
+    }
+    row gap 6 {
+      button "4" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "4", fresh)
+        fresh = false }
+      button "5" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "5", fresh)
+        fresh = false }
+      button "6" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "6", fresh)
+        fresh = false }
+      button "×" width 21aw height 7ah radius 12 font-size 18 background #B45309 color white on tap { try {
+          first = number(shown)
+          op = "*"
+          fresh = true
+        } catch { shown = "Error" } }
+    }
+    row gap 6 {
+      button "1" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "1", fresh)
+        fresh = false }
+      button "2" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "2", fresh)
+        fresh = false }
+      button "3" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "3", fresh)
+        fresh = false }
+      button "−" width 21aw height 7ah radius 12 font-size 18 background #B45309 color white on tap { try {
+          first = number(shown)
+          op = "-"
+          fresh = true
+        } catch { shown = "Error" } }
+    }
+    row gap 6 {
+      button "0" width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, "0", fresh)
+        fresh = false }
+      button "." width 21aw height 7ah radius 12 font-size 18 background #334155 color white on tap { shown = press(shown, ".", fresh)
+        fresh = false }
+      button "=" width 21aw height 7ah radius 12 font-size 18 background #047857 color white on tap { try {
+          if op != "" { shown = tidy(apply(first, number(shown), op)) }
+        } catch { shown = "Error" }
+        op = ""
+        fresh = true }
+      button "+" width 21aw height 7ah radius 12 font-size 18 background #B45309 color white on tap { try {
+          first = number(shown)
+          op = "+"
+          fresh = true
+        } catch { shown = "Error" } }
+    }
+    button "Clear" width 90aw radius 12 background #B91C1C color white on tap {
+      shown = "0"
+      first = 0
+      op = ""
+      fresh = true
+    }
+  }
+}

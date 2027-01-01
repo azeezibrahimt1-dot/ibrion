@@ -1,0 +1,14 @@
+node_modules/
+*.html
+!playground.html
+.DS_Store
+# keys and private project files: keep these off GitHub
+google-services.json
+**/res/values/firebase.xml
+*.keystore
+*.jks
+.env
+project_handoff_master.md
+!player.html
+!index.html
+!game/*.html

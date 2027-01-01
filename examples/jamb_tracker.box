@@ -1,0 +1,72 @@
+I ibrion I
+app "JAMB Score Tracker"
+table Results {
+  id: number
+  subject: text
+  score: number
+}
+routes {
+  home: Home
+  log: LogScore
+}
+fn averageScore(rows: list) -> number {
+  if rows.length == 0 { return 0 }
+  total = 0
+  for r in rows {
+    total = total + r.score
+  }
+  count = rows.length
+  return round(calc(total ÷ count), 1)
+}
+screen Home {
+  state records = find Results order by id desc
+  column padding 5aw gap 12 {
+    image "images/jam_logo.png" alt "JAMB logo" width 120 height 120
+    text "JAMB Practice Tracker" size 24 bold color green
+    if records.length == 0 {
+      text "No practice tests logged yet!" size 16 color gray
+    } else {
+      text "Average Score: {averageScore(records)} / 100" size 20 bold color blue
+      text "Estimated 4-Subject Total: {round(averageScore(records) * 4, 0)} / 400" size 16 color purple
+    }
+    button "+ Log Practice Score" background green color white padding 10 on tap {
+      go log
+    }
+    list records as r {
+      row padding 10 background gray gap 10 {
+        text "{r.subject}: {r.score}%" size 16 color white
+        button "X" background red color white on tap {
+          delete Results where id == r.id
+        }
+      }
+    }
+  }
+}
+screen LogScore {
+  state subject = ""
+  state score = ""
+  column padding 5aw gap 12 {
+    text "Log New Practice Score" size 22 bold color blue
+    input subject placeholder "Subject (e.g. Physics)" required
+    input score placeholder "Score out of 100 (e.g. 82)" required
+    row gap 10 {
+      button "Save Score" background green color white padding 10 on tap {
+        try {
+          s = number(score)
+          if subject == "" or s < 0 or s > 100 {
+            toast "Enter a subject and score (0-100)!"
+          } else {
+            save Results { subject: subject, score: s }
+            toast "Score saved!"
+            go home
+          }
+        } catch {
+          toast "Score must be a number!"
+        }
+      }
+      button "Cancel" background red color white padding 10 on tap {
+        go home
+      }
+    }
+  }
+}

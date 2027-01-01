@@ -1,0 +1,9 @@
+# pi, e, tau and phi are constants inside calc(...). Your own variable with the same name wins.
+print round(calc(pi), 4)
+print round(calc(e), 4)
+print round(calc(tau), 4)
+print round(calc(phi), 4)
+print round(calc(2 * pi * 3), 2)
+print round(calc(pi ** 2), 3)
+e = 10
+print calc(e * 2)

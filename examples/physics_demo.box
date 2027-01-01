@@ -1,0 +1,23 @@
+I ibrion I
+app "Physics and Sight"
+
+screen Home {
+  state ball = { x: 10, y: 10, w: 6, h: 6, vx: 1.5, vy: 0 }
+  state walls = [ { x: 0, y: 94, w: 100, h: 6 }, { x: 0, y: 0, w: 2, h: 100 }, { x: 98, y: 0, w: 2, h: 100 }, { x: 48, y: 50, w: 4, h: 44 } ]
+  state seen = false
+
+  every 0.03 {
+    ball = physics(ball, walls, 0.3, 0.8)
+    seen = canSee(10, 80, ball.x, ball.y, walls)
+  }
+
+  text "Guard can see the ball: {seen}"
+  canvas {
+    rect 0, 0, 100, 100 color black
+    for wall in walls { rect wall.x, wall.y, wall.w, wall.h color white }
+    circle 10, 80, 3 color red
+    circle ball.x + 3, ball.y + 3, 3 color green
+    if seen { line 10, 80, ball.x + 3, ball.y + 3 color red }
+  }
+  button "Kick" on tap { ball = { x: ball.x, y: ball.y, w: 6, h: 6, vx: 2, vy: -6 } }
+}

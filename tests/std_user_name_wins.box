@@ -1,0 +1,6 @@
+sum = 5
+print sum
+fn max(a, b) {
+  return a
+}
+print max(1, 2)

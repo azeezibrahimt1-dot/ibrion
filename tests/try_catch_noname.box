@@ -1,0 +1,5 @@
+try {
+  fail "x"
+} catch {
+  print "caught"
+}

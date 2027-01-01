@@ -1,0 +1,4 @@
+widget A(n: number) {
+  A(n)
+}
+print 1

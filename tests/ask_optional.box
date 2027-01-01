@@ -1,0 +1,2 @@
+collect text who "Your name?"
+print "Hi [{who}]"

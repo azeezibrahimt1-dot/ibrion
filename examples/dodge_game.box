@@ -1,0 +1,47 @@
+I ibrion I
+app "Dodge"
+screen Home {
+  state x = 40
+  state score = 0
+  state over = false
+  state enemies = [{ x: 10, y: 0 }, { x: 50, y: -40 }, { x: 75, y: -75 }]
+
+  swipe left { if x > 0 { x -= 20 } }
+  swipe right { if x < 80 { x += 20 } }
+
+  every 0.0166 {
+    if not over {
+      for e in enemies {
+        e.y += 0.6
+        if e.y > 100 {
+          e.y = -20
+          score += 1
+        }
+        if hits(e.x + 2, e.y + 2, 11, 11, x + 2, 80, 14, 14) { over = true }
+      }
+    }
+  }
+
+  text "Score: {score}" size 24 bold
+  canvas {
+    rect 0, 0, 100, 100 color black
+    for lane in 1 to 4 {
+      line lane * 20, 0, lane * 20, 100 color gray
+    }
+    for e in enemies {
+      sprite "images/enemy.png", e.x, e.y, 15, 15
+    }
+    sprite "images/hero.png", x, 78, 18, 18
+    if over {
+      label 50, 45, "Game over" color white
+    }
+  }
+  button "Left" on tap { if x > 0 { x -= 20 } }
+  button "Right" on tap { if x < 80 { x += 20 } }
+  button "Play again" on tap {
+    x = 40
+    score = 0
+    over = false
+    enemies = [{ x: 10, y: 0 }, { x: 50, y: -40 }, { x: 75, y: -75 }]
+  }
+}

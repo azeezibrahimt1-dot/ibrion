@@ -1,0 +1,10 @@
+# calc(...) mixes sizes in a style: calc(100aw - 2b)
+screen A {
+  column padding calc(2aw + 4b) gap calc(10ah / 2) {
+    text "Hello" size calc(2 * (1aw + 4)) color blue
+    text "Pi sized" size calc(pi * 3b) padding calc(100aw - 2b)
+    text "Plain" size calc(2 ** 3)
+    text "÷ works" size calc(8aw ÷ 2)
+  }
+}
+print "calc styles ok"

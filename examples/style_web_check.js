@@ -1,0 +1,17 @@
+const { JSDOM } = require("jsdom");
+const fs = require("fs");
+const dom = new JSDOM(fs.readFileSync("/tmp/s1.html", "utf-8"), { runScripts: "dangerously" });
+const d = dom.window.document;
+const p = [...d.querySelectorAll("p")];
+const b = [...d.querySelectorAll("button")];
+const col = d.querySelector("#app > div");
+let ok = true;
+const check = (l, c) => { console.log((c ? "PASS: " : "FAIL: ") + l); if (!c) ok = false; };
+check("column padding 16 is 16.32px", col.style.padding === "16.32px");
+check("column gap 2ah is 2vh", col.style.gap === "2vh");
+check("column background gray", col.style.background.includes("128") || col.style.background === "#808080");
+check("text size 24 is 24.48px, bold, centered", p[0].style.fontSize === "24.48px" && p[0].style.fontWeight === "bold" && p[0].style.textAlign === "center");
+check("text size 5aw is 5vw", p[1].style.fontSize === "5vw");
+check("button size 20b is 20.4px, padding 8 is 8.16px", b[0].style.fontSize === "20.4px" && b[0].style.padding === "8.16px");
+check("button background blue", /0, 0, 255|#0000ff/i.test(b[0].style.backgroundColor));
+process.exit(ok ? 0 : 1);

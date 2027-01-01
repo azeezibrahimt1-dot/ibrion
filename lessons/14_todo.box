@@ -1,0 +1,33 @@
+I ibrion I
+# Lesson 14: an app with a text box, a list and two screens
+app "Todo"
+
+routes {
+  home: Home
+  about: About
+}
+
+screen Home {
+  state todos = []
+  state draft = ""
+  column {
+    input draft placeholder "New task" required
+    button "Add" on tap {
+      if draft != "" {
+        todos.add(draft)
+        draft = ""
+      }
+    }
+    list todos as t {
+      text "• {t}"
+    }
+    button "About" on tap { go about }
+  }
+}
+
+screen About {
+  column {
+    text "A tiny to-do app written in Ibrion"
+    button "Back" on tap { back }
+  }
+}

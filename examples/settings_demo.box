@@ -1,0 +1,29 @@
+app "Demo"
+
+tabs {
+  Home "🏠 Home"
+  Settings "⚙ Settings"
+}
+
+screen Home {
+  state agree = false
+  state city = "Lagos"
+  saved state dark = false
+  column padding 4aw gap 10 {
+    darkmode dark
+    text "Welcome" size 28 font serif
+    checkbox agree "I agree" size 18
+    dropdown city ["Lagos", "Osogbo", "Abuja"] width 80aw
+    switch dark "Dark mode"
+    text "City: {city}, agreed: {agree}" font mono
+  }
+}
+
+screen Settings {
+  state news = true
+  column padding 4aw gap 10 {
+    text "Settings" size 24 font "Pacifico"
+    switch news "Send me news"
+    text "News: {news}"
+  }
+}

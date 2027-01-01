@@ -1,0 +1,9 @@
+try {
+  try {
+    fail "inner"
+  } finally {
+    print "fin"
+  }
+} catch e {
+  print "outer got {e}"
+}

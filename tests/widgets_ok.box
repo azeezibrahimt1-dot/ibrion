@@ -1,0 +1,25 @@
+screen Home {
+  state items = ["a", "b"]
+  state visible = true
+  manual state cache = 0
+  column {
+    image "logo.png" alt "Logo"
+    list items
+    list items as it {
+      text "Item {it}"
+      button "x" on tap { cache = 1 }
+    }
+    if visible {
+      text "shown"
+    } elif cache > 0 {
+      text "cached"
+    } else {
+      text "hidden"
+    }
+    on web {
+      text "web only"
+    }
+    button "Refresh" on tap { refresh() }
+  }
+}
+print "widgets ok"

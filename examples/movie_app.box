@@ -1,0 +1,30 @@
+I ibrion I
+app "Ibrion Movies"
+
+routes {
+  home: Home
+  watch: Watch
+}
+
+screen Home {
+  state search = ""
+  state movies = [
+    { title: "Flower", poster: "https://picsum.photos/seed/flower/280/400", url: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" },
+    { title: "River", poster: "https://picsum.photos/seed/river/280/400", url: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" }
+  ]
+
+  text "Ibrion Movies" size 26 bold
+  input search placeholder "Search"
+  list movies as m sideways {
+    if lower(search) in lower(m.title) {
+      image m.poster alt "{m.title}" on tap { go Watch(title: m.title, url: m.url) }
+      text "{m.title}"
+    }
+  }
+}
+
+screen Watch(title: text, url: text) {
+  text "{title}" size 22 bold
+  video url autoplay
+  button "Back" on tap { back }
+}

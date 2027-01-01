@@ -1,0 +1,11 @@
+{
+  "name": "ibrion",
+  "version": "0.1.0-alpha.1",
+  "description": "A beginner-friendly language for making web and Android apps from one .box file",
+  "main": "ibrion.js",
+  "bin": { "ibrion": "./ibrion.js" },
+  "license": "MIT",
+  "author": "Abdul Azeez Ibrahim",
+  "repository": "https://github.com/azeezibrahimt1-dot/ibrion.git",
+  "scripts": { "test": "node ibrion.js --test tests" }
+}

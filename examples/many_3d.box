@@ -1,0 +1,22 @@
+I ibrion I
+app "Many 3D"
+
+screen Home {
+  state crates = [[-3, 0], [0, 0], [3, 0]]
+  state balls = 3
+  button "Add a crate" on tap { crates = crates + [[len(crates) - 3, -3]] }
+  text "Crates: {len(crates)}"
+  scene3d height 60ah {
+    camera3d 0, 8, 11 lookAt 0, 0, 0
+    light sun 45, 60
+    model "models/floor.glb", 0, 0, 0
+    for c in crates {
+      model "models/crate.glb", c[0], 0, c[1]
+    }
+    for i in 1 to balls {
+      if i != 2 {
+        model "models/ball.glb", i * 2 - 4, 1, 3
+      }
+    }
+  }
+}

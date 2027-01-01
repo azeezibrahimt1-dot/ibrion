@@ -1,0 +1,6 @@
+screen A {
+  button "x" on tap { go B }
+}
+screen B(id: number) {
+  text "b"
+}

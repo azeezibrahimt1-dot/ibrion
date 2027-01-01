@@ -1,0 +1,1 @@
+ERROR: [Line 1] Function 'f' says it returns number, but not every path returns a value. Add a return at the end.

@@ -1,0 +1,6 @@
+fn f(n: number) -> number {
+  if n > 0 {
+    return 1
+  }
+}
+print f(1)

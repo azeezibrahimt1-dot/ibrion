@@ -1,0 +1,4 @@
+# Lesson 9: asking the user
+collect text who "What is your name?" required
+collect number qty "How many?"
+print "Hi {who}, double is {qty * 2}"
