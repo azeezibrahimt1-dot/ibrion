@@ -1,0 +1,50 @@
+name: Build Arena APK
+
+on:
+  push:
+    paths:
+      - ibrion.zip
+      - .github/workflows/arena.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # keeps the same signing key, so a new APK can install over the old one
+      - uses: actions/cache@v5
+        with:
+          path: ~/.android/debug.keystore
+          key: arena-debug-keystore
+
+      - name: Make the Android project
+        run: |
+          unzip -q -o ibrion.zip -d src
+          cd src
+          node ibrion.js examples/arena_3d.box --android ../app-project
+
+      - name: Build the APK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cd app-project
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../arena.apk
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view arena-latest > /dev/null 2>&1 || gh release create arena-latest --title "Arena 3D (latest)" --notes "Built automatically from ibrion.zip"
+          gh release upload arena-latest arena.apk --clobber
+          
