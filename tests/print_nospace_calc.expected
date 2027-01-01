@@ -1,0 +1,1 @@
+ERROR: [Line 1] print(...) gives back nothing, so it cannot be used in a calculation. To print a sum, write a space: print (1 + 2) * 3

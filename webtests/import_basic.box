@@ -1,0 +1,13 @@
+I ibrion I
+import lib_shared
+app "T1"
+screen Home {
+  state msg = ""
+  state who = "Abdul"
+  column {
+    text "{lib_shared.shout(who)}"
+    text "{lib_shared.greeting}"
+    button "Go" on tap { msg = lib_shared.shout(who + "!") }
+    text "{msg}"
+  }
+}

@@ -1,0 +1,6 @@
+screen Home {
+  state a = 1
+  <column>
+    <text>x</text>
+  </row>
+}

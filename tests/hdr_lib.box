@@ -1,0 +1,12 @@
+I ibrion and share I
+fn double(n: number) -> number {
+  return n * 2
+}
+secret = 7
+private fn helper(n: number) -> number {
+  return n + 100
+}
+private hidden = 99
+fn viaHelper(n: number) -> number {
+  return helper(n)
+}

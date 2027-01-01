@@ -1,0 +1,19 @@
+I ibrion I
+app "Brainbox Browser"
+
+screen Home {
+  state typed = "example.com"
+  state url = "example.com"
+
+  column padding 3aw gap 8 {
+    input typed placeholder "Type a web address"
+    row gap 8 {
+      button "Go" on tap { url = typed }
+      button "Wikipedia" on tap {
+        url = "en.m.wikipedia.org"
+        typed = url
+      }
+    }
+    webview url height 70ah radius 8
+  }
+}

@@ -1,0 +1,1 @@
+ERROR: [Line 5] Say which rows: 'delete T where ...'. To change every row, write 'where true'

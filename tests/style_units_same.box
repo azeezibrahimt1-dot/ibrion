@@ -1,0 +1,11 @@
+# 19, 19b and "19 b" are the same size; aw and ah are percent of the device width and height
+screen A {
+  column {
+    text "one" size 19
+    text "two" size 19b
+    text "three" size 19 b
+    text "four" size 50aw
+    text "five" size 10 ah
+  }
+}
+print "units ok"

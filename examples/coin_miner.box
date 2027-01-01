@@ -1,0 +1,58 @@
+I ibrion I
+app "Brainbox Coin Miner"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+screen Home {
+  saved state coins = 0
+  saved state power = 1
+  saved state pickCost = 25
+  saved state lastClaim = ""
+  state email = ""
+  state password = ""
+  state miner = ""
+  state me = false
+  state rows = []
+
+  text "{coins} BBX (practice coins)" size 30 bold color #FACC15
+  button "Tap to mine +{power}" on tap {
+    coins += power
+    sound "coin"
+  }
+  button "Upgrade pickaxe ({pickCost} BBX)" on tap {
+    if coins >= pickCost {
+      coins -= pickCost
+      power += 1
+      pickCost = pickCost * 2
+      sound "win"
+    } else { show "Need {pickCost} BBX" }
+  }
+  button "Claim daily +100" on tap {
+    if lastClaim == today() { show "Come back tomorrow" }
+    else {
+      coins += 100
+      lastClaim = today()
+    }
+  }
+
+  input email placeholder "Email"
+  input password placeholder "Password" hidden
+  button "Log in" on tap {
+    try {
+      cloud.login(email, password)
+      me = true
+      rows = cloud.find("scores", "-score", 10)
+    } catch e { show e }
+  }
+  if me {
+    input miner placeholder "Miner name"
+    button "Upload my coins" on tap {
+      try {
+        cloud.save("scores", { name: miner, score: coins })
+        rows = cloud.find("scores", "-score", 10)
+      } catch e { show e }
+    }
+  }
+  list rows as r {
+    text "{r.name}: {r.score}"
+  }
+}

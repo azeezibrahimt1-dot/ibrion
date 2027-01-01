@@ -1,0 +1,71 @@
+I ibrion I
+# Expense tracker: add what you spent, see the total, delete a mistake.
+# The rows are kept in a table, so they stay after you close the app.
+app "Expense Tracker"
+
+table Expenses {
+  id: number
+  note: text
+  amount: number
+}
+
+fn amountOf(e) {
+  return e.amount
+}
+
+routes {
+  home: Home
+  add: AddExpense
+}
+
+screen Home {
+  state expenses = find Expenses order by id desc
+  state total = sum(map(find Expenses, amountOf))
+  column padding 16 gap 12 {
+    text "Total spent" color gray
+    text "₦{commas(total, 2)}" size 32 bold color green
+    button "Add expense" background blue color white on tap { go add }
+    if len(expenses) == 0 {
+      text "No expenses yet. Tap Add expense." color gray
+    } else {
+      list expenses as e {
+        row gap 10 {
+          text "{e.note}: ₦{commas(e.amount, 2)}"
+          button "Delete" background red color white on tap {
+            delete Expenses where id == e.id
+            expenses = find Expenses order by id desc
+            total = sum(map(expenses, amountOf))
+          }
+        }
+      }
+    }
+  }
+}
+
+screen AddExpense {
+  state note = ""
+  state amount = ""
+  state message = ""
+  column padding 16 gap 12 {
+    text "New expense" size 24 bold
+    input note size 18 padding 6 placeholder "What did you buy?" required
+    input amount size 18 padding 6 placeholder "Amount (for example 2500)" required
+    text "{message}" color red
+    button "Save" background green color white on tap {
+      try {
+        let value = number(amount)
+        if note == "" {
+          message = "Write what you bought."
+        } elif value <= 0 {
+          message = "The amount must be more than 0."
+        } else {
+          save Expenses { note: note, amount: value }
+          back
+        }
+      } catch {
+        message = "The amount must be a number, like 2500."
+      }
+    }
+    button "Cancel" on tap { back }
+  }
+}

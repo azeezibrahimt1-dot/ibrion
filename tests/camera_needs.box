@@ -1,0 +1,7 @@
+app "A"
+screen Home {
+  state pic = none
+  column {
+    button "Shot" on tap { pic = camera.take() }
+  }
+}

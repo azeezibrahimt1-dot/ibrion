@@ -1,0 +1,28 @@
+const { JSDOM } = require("jsdom");
+const fs = require("fs");
+const html = fs.readFileSync("/home/claude/w/examples/jamb_flashcards.html", "utf-8");
+const dom = new JSDOM(html, { runScripts: "dangerously", url: "http://localhost/" });
+const w = dom.window, d = w.document;
+const txt = () => [...d.querySelectorAll("p")].map((p) => p.textContent).join(" | ");
+const btn = (label) => [...d.querySelectorAll("button")].find((b) => b.textContent === label);
+const type = (placeholder, value) => { const i = [...d.querySelectorAll("input")].find((x) => x.placeholder.startsWith(placeholder)); i.value = value; i.dispatchEvent(new w.Event("input", { bubbles: true })); };
+let ok = true;
+const check = (label, cond) => { console.log((cond ? "PASS: " : "FAIL: ") + label); if (!cond) ok = false; };
+
+check("starts on Study with 8 cards", /Cards: 8/.test(txt()) && /Studied: 0/.test(txt()));
+check("first card is Physics Ohm's law", /Physics/.test(txt()) && /Ohm's law/.test(txt()));
+check("answer hidden at first", !/Answer:/.test(txt()));
+btn("Show answer").click();
+check("Show answer reveals the answer", /Answer: V = I x R/.test(txt()));
+btn("Next").click();
+check("Next goes to card 2 and counts it as studied", /Studied: 1/.test(txt()) && /SI unit of force/.test(txt()) && !/Answer:/.test(txt()));
+btn("Add a card").click();
+check("Add a card opens the form", !!btn("Save card") && /Back/.test([...d.querySelectorAll("button")].map((b) => b.textContent).join()));
+btn("Save card").click();
+check("empty form shows the message and stays", /Please fill in all three boxes/.test(txt()));
+type("Subject", "Biology"); type("Question", "Powerhouse of the cell?"); type("Answer", "Mitochondria");
+btn("Save card").click();
+check("saving returns to Study with 9 cards", /Cards: 9/.test(txt()));
+check("studied count is kept (saved state)", /Studied: 1/.test(txt()));
+console.log(ok ? "\nALL FLOW CHECKS PASSED" : "\nSOME FLOW CHECKS FAILED");
+process.exit(ok ? 0 : 1);

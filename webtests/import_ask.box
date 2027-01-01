@@ -1,0 +1,8 @@
+I ibrion I
+import lib_asks
+app "T5"
+screen Home {
+  column {
+    text "{lib_asks.place()}"
+  }
+}

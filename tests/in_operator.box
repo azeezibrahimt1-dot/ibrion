@@ -1,0 +1,5 @@
+print 2 in [1, 2]
+print "a" in "cat"
+print "k" in { k: 1 }
+print 5 not in [1, 2]
+print "z" in "cat"

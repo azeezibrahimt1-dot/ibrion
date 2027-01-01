@@ -1,0 +1,23 @@
+# Lesson 3: if / elif / else
+score = 72
+if score >= 80 {
+  print "Great"
+} elif score >= 70 {
+  print "Pass"
+} else {
+  print "Try again"
+}
+
+temp = 31
+sunny = true
+if temp > 30 and sunny {
+  print "Hot and sunny"
+}
+if not sunny or temp < 10 {
+  print "Stay in"
+} else {
+  print "Go out"
+}
+if temp != 30 {
+  print "not exactly 30"
+}

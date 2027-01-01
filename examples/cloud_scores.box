@@ -1,0 +1,48 @@
+I ibrion I
+app "Cloud Scores"
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+screen Home {
+  state email = ""
+  state password = ""
+  state name = ""
+  state score = ""
+  state me = ""
+  state board = ""
+
+  text "JAMB Score Board" size 26 bold
+  input email placeholder "Email"
+  input password placeholder "Password (6 or more)" hidden
+  button "Sign up" on tap {
+    try {
+      if cloud.signup(email, password) == none { show "Check your email, then log in" }
+      else { me = email }
+    } catch e { show e }
+  }
+  button "Log in" on tap {
+    try { cloud.login(email, password)
+      me = email
+    } catch e { show e }
+  }
+  text "Logged in: {me}"
+  input name placeholder "Your name"
+  input score placeholder "Your score"
+  button "Save score" on tap {
+    try { cloud.save("scores", { name: name, score: number(score) })
+      show "Saved"
+    } catch e { show e }
+  }
+  button "Show board" on tap {
+    try {
+      let rows = cloud.find("scores", "-score", 20)
+      board = ""
+      for row in rows { board = board + "{row.name}: {row.score}\n" }
+    } catch e { show e }
+  }
+  button "Log out" on tap {
+    cloud.logout()
+    me = ""
+    board = ""
+  }
+  text "{board}"
+}

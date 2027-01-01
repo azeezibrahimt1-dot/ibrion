@@ -1,0 +1,16 @@
+I ibrion I
+app "Video Feed"
+
+screen Home {
+  state clip = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+  state posts = ["One", "Two", "Three"]
+
+  on bottom {
+    posts.add("More {posts.length + 1}")
+  }
+
+  pager posts as p {
+    text "{p}" size 22 bold
+    video clip autoplay loop
+  }
+}

@@ -1,0 +1,18 @@
+x = 1;
+for i in 1 to 6 {
+  if i == 2 {
+    continue
+  }
+  if i == 5 {
+    break
+  }
+  print i
+}
+n = 0
+while true {
+  n = n + 1
+  if n >= 3 {
+    break
+  }
+}
+print n

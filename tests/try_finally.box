@@ -1,0 +1,14 @@
+try {
+  print 1
+} catch e {
+  print 2
+} finally {
+  print 3
+}
+try {
+  fail "b"
+} catch e {
+  print e
+} finally {
+  print "done"
+}

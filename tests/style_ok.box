@@ -1,0 +1,14 @@
+# styles after a widget: size, bold, color, background, padding, gap, alignment
+app "Styled"
+screen Home {
+  state n = 0
+  column padding 16 gap 2ah background gray center {
+    text "Count: {n}" size 24 bold color white center
+    row gap 10b {
+      button "+" size 20b bold color white background blue padding 8 on tap { n = n + 1 }
+      button "-" background red on tap { n = n - 1 }
+    }
+    text "wide" size 5aw padding 3ah background yellow left
+  }
+}
+print "styles ok"

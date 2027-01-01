@@ -1,0 +1,4 @@
+# /e/ after a value is still divide by e
+e = 2
+print 8 /e/ 2
+print 8/e/2

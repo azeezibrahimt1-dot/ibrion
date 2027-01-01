@@ -1,0 +1,19 @@
+I ibrion I
+fn askAge() -> number {
+  collect number age "Age?"
+  return age
+}
+fn describe() -> text {
+  n = askAge()
+  return "Age is {n}"
+}
+app "T3"
+screen Home {
+  state msg = "none yet"
+  column {
+    text "{msg}"
+    button "Go" on tap {
+      msg = describe()
+    }
+  }
+}

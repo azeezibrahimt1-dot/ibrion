@@ -1,0 +1,3 @@
+I ibrion I
+import hdr_lib
+print hdr_lib.helper(1)

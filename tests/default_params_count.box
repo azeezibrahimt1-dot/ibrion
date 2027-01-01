@@ -1,0 +1,4 @@
+fn f(a, b = 1) {
+  return a
+}
+print f()

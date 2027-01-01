@@ -1,0 +1,8 @@
+I ibrion and share I
+greeting = "Hello"
+private fn secretWord() -> text {
+  return "shh"
+}
+fn shout(name: text) -> text {
+  return "{greeting}, {name}! ({secretWord()})"
+}

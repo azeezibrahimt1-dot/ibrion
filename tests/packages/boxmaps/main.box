@@ -1,0 +1,4 @@
+import pkg geometry
+share fn plotArea(a: number) -> number {
+  return geometry.area(a, a)
+}

@@ -1,0 +1,3 @@
+share fn one() {
+  return 1
+}

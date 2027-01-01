@@ -1,0 +1,5 @@
+I ibrion I
+import hdr_lib
+print hdr_lib.double(21)
+print hdr_lib.secret
+print hdr_lib.viaHelper(1)

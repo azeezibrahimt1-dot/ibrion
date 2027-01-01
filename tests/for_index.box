@@ -1,0 +1,6 @@
+for i, x in ["a", "b"] {
+  print "{i}:{x}"
+}
+for i, c in "hi" {
+  print "{i}-{c}"
+}

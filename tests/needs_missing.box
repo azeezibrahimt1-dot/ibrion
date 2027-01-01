@@ -1,0 +1,6 @@
+app "A"
+screen Home {
+  button "Scan" on tap {
+    ok = request camera
+  }
+}

@@ -1,0 +1,6 @@
+# Lesson 7b: a wrong type is caught before running
+fn double(n: number) -> number {
+  return n * 2
+}
+print "this line never runs"
+print double("five")

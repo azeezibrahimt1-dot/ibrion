@@ -1,0 +1,3 @@
+share fn hello() {
+  print "extra file"
+}

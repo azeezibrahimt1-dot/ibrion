@@ -1,0 +1,109 @@
+I ibrion I
+app "Ibrion All In One"
+needs camera "To take a photo", location "To show where you are", notifications "To say hello"
+
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+routes {
+  home: Hub
+  chat: Chat
+  phone: PhoneMesh
+  arcade: Arcade
+}
+
+screen Hub {
+  column padding 16 gap 12 center {
+    text "Ibrion" size 32 bold
+    text "One .box file, four screens"
+    button "Chat" on tap { go chat }
+    button "Phone and mesh" on tap { go phone }
+    button "Arcade" on tap { go arcade }
+  }
+}
+
+screen Chat {
+  state name = ""
+  state message = ""
+  state lines = []
+
+  receive "ibrion-all-in-one" as m {
+    lines = lines + ["{m.name}: {m.body}"]
+  }
+
+  column padding 12 gap 8 {
+    button "Back" on tap { back }
+    text "Public room: do not send private things"
+    input name placeholder "Your name"
+    list lines as line { text "{line}" }
+    input message placeholder "Message"
+    button "Send" on tap {
+      if trim(message) != "" {
+        try {
+          cloud.send("ibrion-all-in-one", { name: name, body: message })
+          lines = lines + ["Me: {message}"]
+          message = ""
+        } catch e { toast "{e}" }
+      }
+    }
+  }
+}
+
+screen PhoneMesh {
+  state me = ""
+  state message = ""
+  state photo = none
+  state place = none
+
+  column padding 12 gap 8 {
+    button "Back" on tap { back }
+    text "Offline mesh (Android app only)" bold
+    input me placeholder "My name"
+    button "Start mesh" on tap { mesh.start(me) }
+    text "Phones connected: {mesh.peers()}"
+    input message placeholder "Message"
+    button "Send to nearby phones" on tap {
+      mesh.send(message)
+      message = ""
+    }
+    text "{mesh.messages()}"
+    text "Phone features" bold
+    button "Take photo" on tap { photo = camera.take() }
+    if photo != none { image photo alt "Your photo" }
+    button "Where am I" on tap { place = location.get() }
+    if place != none { text "{place}" }
+    button "Notify me" on tap { notify "Hello from Ibrion" }
+  }
+}
+
+screen Arcade {
+  state x = 50
+  state score = 0
+  state coins = [10, 35, 60, 85]
+  state drop = 0
+
+  every 0.05 {
+    drop = drop + 2
+    if drop > 90 { drop = 0 }
+    for i in 0 to len(coins) - 1 {
+      if drop == 80 and abs(coins[i] - x) < 10 {
+        score = score + 1
+        sound "coin"
+      }
+    }
+  }
+
+  column padding 12 gap 8 {
+    button "Back" on tap { back }
+    text "Score: {score}" size 24 bold
+    canvas background #0F172A {
+      for idx in 0 to len(coins) - 1 {
+        circle coins[idx], drop, 4 color yellow
+      }
+      rect x - 8, 84, 16, 6 color green
+    }
+    row gap 12 center {
+      button "Left" on tap { x = max(10, x - 25) }
+      button "Right" on tap { x = min(85, x + 25) }
+    }
+  }
+}

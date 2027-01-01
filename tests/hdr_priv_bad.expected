@@ -1,0 +1,1 @@
+ERROR: [Line 1] 'private' can only go before a function or a variable

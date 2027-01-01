@@ -1,0 +1,6 @@
+strict
+x: number = 5
+fn dbl(a: number) -> number {
+  return a * 2
+}
+print dbl(x)

@@ -1,0 +1,9 @@
+person = { name: "Ade", age: 20 }
+person.age = 21
+person.city = "Osogbo"
+print person.age
+print person.city
+items = ["soap", "bag", "pen"]
+items[1] = "box"
+print items[1]
+print items.length

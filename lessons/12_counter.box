@@ -1,0 +1,15 @@
+I ibrion I
+# Lesson 12: your first app (build it with: node ibrion.js 12_counter.box --web)
+app "Counter"
+
+screen Home {
+  state count = 0
+  column {
+    text "Count: {count}"
+    row {
+      button "+" on tap { count = count + 1 }
+      button "-" on tap { count = count - 1 }
+      button "Reset" on tap { count = 0 }
+    }
+  }
+}

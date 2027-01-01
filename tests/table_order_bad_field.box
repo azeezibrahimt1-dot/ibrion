@@ -1,0 +1,5 @@
+table T {
+  id: number
+  n: number
+}
+print find T order by zz

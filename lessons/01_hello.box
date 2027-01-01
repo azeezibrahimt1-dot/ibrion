@@ -1,0 +1,10 @@
+# Lesson 1: print and variables
+print "Hello, Ibrion!"
+
+name = "Abdul"
+print "My name is {name}"
+
+price = 2000
+price = 2500          # a normal variable can change
+!vat = 5              # the ! makes it fixed: it can never change
+print "Price {price}, VAT {price * vat / 100}"

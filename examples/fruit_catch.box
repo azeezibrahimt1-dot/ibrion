@@ -1,0 +1,44 @@
+I ibrion I
+app "Fruit Catch"
+
+screen Home {
+  state x = 50
+  state fx = 30
+  state fy = 0
+  state score = 0
+  state lives = 3
+  saved state best = 0
+  state basket = [[0,3], [10,3], [8,8], [2,8]]
+
+  every 0.05 {
+    if lives > 0 {
+      fy += 1.5 + score / 20
+      if fy >= 88 {
+        if abs(fx - x) < 10 {
+          score += 1
+          sound "beep"
+          best = max(best, score)
+        } else {
+          lives -= 1
+        }
+        fy = 0
+        fx = (fx * 37 + 23) % 90 + 5
+      }
+    }
+  }
+
+  text "Score {score}   Best {best}   Lives {lives}"
+  canvas background #0F172A {
+    circle fx, fy, 4 color #F43F5E
+    figure basket, x, 90, 20 color #F59E0B
+  }
+  row {
+    button "Left" on tap { x = max(8, x - 10) }
+    button "Right" on tap { x = min(92, x + 10) }
+  }
+  button "Play again" on tap {
+    score = 0
+    lives = 3
+    fy = 0
+  }
+}

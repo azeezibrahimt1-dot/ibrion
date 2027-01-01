@@ -1,0 +1,15 @@
+# Lesson 5: lists and maps
+items = ["soap", "bag", "pen"]
+items.add("book")
+print items.length
+print items[0]            # positions start at 0
+items[1] = "box"
+gone = items.remove(2)    # takes out position 2 and gives it back
+print gone
+print items
+
+prices = { soap: 1500, bag: 4000 }
+print prices.soap
+prices.soap = 1600
+prices.pen = 200
+print prices

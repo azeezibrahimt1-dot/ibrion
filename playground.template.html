@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ibrion Playground</title>
+  <link rel="icon" type="image/png" href="images/ibrion_icon.png">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
+    header { background: #1e293b; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    header h1 { margin: 0; font-size: 18px; color: #38bdf8; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    select, button { padding: 8px 14px; border-radius: 6px; border: 1px solid #475569; background: #334155; color: #f8fafc; font-size: 14px; cursor: pointer; }
+    button.run { background: #0284c7; border-color: #0284c7; font-weight: 600; }
+    button.run:hover { background: #0369a1; }
+    button.web { background: #059669; border-color: #059669; font-weight: 600; }
+    button.web:hover { background: #047857; }
+    main { display: flex; flex: 1; overflow: hidden; }
+    .pane { flex: 1; display: flex; flex-direction: column; border-right: 1px solid #334155; }
+    .pane-header { background: #1e293b; padding: 8px 16px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; border-bottom: 1px solid #334155; }
+    textarea { flex: 1; background: #0f172a; color: #e2e8f0; border: none; padding: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; line-height: 1.5; resize: none; outline: none; }
+    #new-box { display: none; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 20px; background: #1e293b; }
+    #new-name { padding: 8px; font-size: 16px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+    #new-msg { color: #f87171; }
+    .code { flex: 1; display: flex; min-height: 0; }
+    #gutter { margin: 0; padding: 16px 8px; min-width: 44px; overflow: hidden; text-align: right; color: #64748b; background: #0b1220; border-right: 1px solid #334155; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; line-height: 22px; user-select: none; }
+    #gutter .bad { display: block; background: #b91c1c; color: #fff; }
+    #editor { line-height: 22px; white-space: pre; overflow: auto; min-width: 0; }
+    #console-out { flex: 1; padding: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; white-space: pre-wrap; overflow-y: auto; background: #020617; color: #a7f3d0; }
+    #preview-frame { flex: 1; border: none; background: #ffffff; display: none; }
+    .error { color: #f87171 !important; }
+    @media (max-width: 768px) {
+      body { height: auto; min-height: 100vh; }
+      header, .controls { flex-wrap: wrap; gap: 8px; }
+      main { flex-direction: column; overflow: visible; }
+      .pane { flex: none; border-right: none; }
+      .code { height: 320px; flex: none; }
+      #editor, #gutter { font-size: 16px; }
+      #console-out, #preview-frame { min-height: 300px; }
+    }
+    @media (max-width: 768px) {
+      body { height: auto; min-height: 100vh; }
+      header { flex-direction: column; gap: 10px; }
+      main { flex-direction: column; overflow: visible; }
+      .pane { min-height: 60vh; border-right: none; border-bottom: 1px solid #334155; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ibrion Playground</h1>
+    <div class="controls">
+      <select id="examples" onchange="loadExample()">
+        <option value="abdul">Example 1: Abdul & Comma Range</option>
+        <option value="vat">Example 2: Fixed Values (!vat) & Math</option>
+        <option value="func">Example 3: Typed Functions & Loops</option>
+        <option value="counter">Example 4: M3 Counter Screen (Web App)</option>
+        <option value="nav">Example 5: M4 Navigation (go / back)</option>
+        <option value="saved">Example 6: M4 Saved State</option>
+        <option value="table">Example 7: M4 Tables (save / find)</option>
+        <option value="get">Example 8: M4 Internet (get / try / toast)</option>
+        <option value="header">Example 9: File header (I ibrion I)</option>
+        <option value="ask">Example 10: collect (asks you a question)</option>
+        <option value="bare">Example 11: bare file check</option>
+        <option value="afrigig">Example 12: AfriGig marketplace</option>
+        <option value="goat">Example 13: Goat Chase (game)</option>
+        <optgroup label="My files" id="my-files"></optgroup>
+      </select>
+      <button onclick="newFile()">＋ New File</button>
+      <button onclick="downloadFile()">⬇ Download .box</button>
+      <button onclick="copyAIGuide()">🤖 Copy AI Guide</button>
+      <button id="delete-button" onclick="deleteFile()">🗑 Delete File</button>
+      <button class="run" onclick="runCode()">▶ Run Script</button>
+      <button class="web" onclick="previewWeb()">🌐 Preview Screen</button>
+    </div>
+  </header>
+  <div id="new-box">
+    <input id="new-name" placeholder="Name of your new file" autocomplete="off">
+    <button class="run" onclick="createFile()">Create</button>
+    <button onclick="closeNew()">Cancel</button>
+    <span id="new-msg" role="alert"></span>
+  </div>
+  <form id="name-bar" onsubmit="createFile(); return false;" style="display:none; margin:0; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 20px; background:#1e293b;">
+    <button type="submit" class="run">💾 Save</button>
+    <input id="name-input" placeholder="Name of your new file" autocomplete="off" enterkeyhint="done" style="flex:1; min-width:140px; padding:8px; font-size:16px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#f8fafc;">
+    <button type="button" onclick="closeNameBar()">Cancel</button>
+    <span id="name-message" style="color:#fbbf24;"></span>
+  </form>
+  <main>
+    <div class="pane">
+      <div class="pane-header">Source Code (.box)</div>
+      <div class="code">
+        <pre id="gutter" aria-hidden="true"></pre>
+        <textarea id="editor" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+    </div>
+    <div class="pane" style="border-right: none;">
+      <div class="pane-header" id="out-label">Console Output</div>
+      <textarea id="answers" rows="2" placeholder="Answers for input / collect / request (one per line)" style="flex:none; min-height:56px; border-bottom:1px solid #334155; font-size:15px;"></textarea>
+      <div id="console-out">Click "Run Script" to execute Ibrion code...</div>
+      <iframe id="preview-frame"></iframe>
+    </div>
+  </main>
+
+  <script>
+    /*ENGINE_PLACEHOLDER*/
+
+    // ============================================================
+    // PLAYGROUND UI LOGIC
+    // ============================================================
+    const EXAMPLES = {
+      afrigig: /*AFRIGIG_PLACEHOLDER*/"",
+      goat: /*GOAT_PLACEHOLDER*/"",
+      abdul: `name = "Abdul"\nprint "Hello, {name}!"\n\nfor i in 1, 5 {\n  print i * i\n}`,
+      vat: `!vat = 5\nprice = 2000\nprint "VAT: {price * vat / 100}"`,
+      func: `fn total(p: number, q: number) -> number {\n  return p * q\n}\n\nprint "Total: {total(1500, 3)}"\n\nfor n in 3 to 1 {\n  print "Countdown: {n}"\n}`,
+      nav: `app "Nav"\n\nscreen Home {\n  state visits = 0\n  column {\n    text "Home visits: {visits}"\n    button "Count" on tap { visits = visits + 1 }\n    button "Settings" on tap { go Settings }\n  }\n}\n\nscreen Settings {\n  column {\n    text "This is Settings"\n    button "Back" on tap { back }\n  }\n}`,
+      saved: `app "Saved Counter"\n\nscreen Home {\n  saved state count = 0\n  state session = 0\n  column {\n    text "Saved: {count}   This visit: {session}"\n    button "+" on tap { count = count + 1\n      session = session + 1 }\n    button "Reset" on tap { count = 0 }\n  }\n}`,
+      table: `table Orders {\n  id: number\n  item: text\n  price: number\n}\n\nsave Orders { item: "Soap", price: 1500 }\nsave Orders { item: "Bag", price: 4000 }\nsave Orders { item: "Pen", price: 200 }\n\nbig = find Orders where price > 1000\nprint "Big orders: {big.length}"\nfor o in big {\n  print "{o.item} costs {o.price}"\n}`,
+      get: `app "Fetcher"\n\nscreen Home {\n  state status = "Press Load"\n  column {\n    text "{status}"\n    button "Load" on tap {\n      try {\n        let data = get "https://api.github.com/zen"\n        status = "Got: {data}"\n      } catch e {\n        status = "Failed: {e}"\n        toast "No internet. Try again."\n      }\n    }\n  }\n}`,
+      header: `I ibrion I\n\n# The first line is the file header. Options: I ibrion bare and share I\nname = "Abdul"\nprint "Hello, {name}!"\n\nfn greet(who) {\n  return "My name is {who}"\n}\nprint greet(name)`,
+      ask: `collect text who "What is your name?" required\nprint "Nice to meet you, {who}!"`,
+      bare: `I ibrion bare I\n\nfn add(a: number, b: number) -> number {\n  return a + b\n}\nx = add(1, 2)`,
+      counter: `app "Counter"\n\nscreen Home {\n  state count = 0\n\n  column {\n    text "Count: {count}"\n    row {\n      button "+" on tap { count = count + 1 }\n      button "-" on tap { count = count - 1 }\n      button "Reset" on tap { count = 0 }\n    }\n  }\n}`
+    };
+
+    const editor = document.getElementById("editor");
+    const gutter = document.getElementById("gutter");
+    const picker = document.getElementById("examples");
+    let badLine = 0;
+
+    // ---- line numbers ----
+    function drawLines() {
+      const count = editor.value.split("\n").length;
+      let out = "";
+      for (let n = 1; n <= count; n++) out += n === badLine ? '<span class="bad">' + n + "</span>" : n + "\n";
+      gutter.innerHTML = out + "\n\n";
+      gutter.scrollTop = editor.scrollTop;
+    }
+    // An error that says [Line N] turns number N red and scrolls to it
+    function markError(message) {
+      const m = /\[Line (\d+)\]/.exec(message);
+      badLine = m ? Number(m[1]) : 0;
+      if (badLine) editor.scrollTop = Math.max(0, (badLine - 4) * 22);
+      drawLines();
+    }
+
+    // ---- my files (kept in this browser) ----
+    let memoryFiles = {};   // used when the app will not let a page save (the files then last until you close it)
+    let canSave = true;
+    function readFiles() {
+      try { return Object.assign({}, JSON.parse(localStorage.getItem("ibrion-files")) || {}, memoryFiles); } catch (e) { return Object.assign({}, memoryFiles); }
+    }
+    function writeFiles(files) {
+      try { localStorage.setItem("ibrion-files", JSON.stringify(files)); canSave = true; memoryFiles = {}; }
+      catch (e) { canSave = false; memoryFiles = files; }
+    }
+    function currentName() { return picker.value.startsWith("file:") ? picker.value.slice(5) : ""; }
+    function listFiles() {
+      const group = document.getElementById("my-files");
+      group.innerHTML = "";
+      Object.keys(readFiles()).sort().forEach(name => {
+        const o = document.createElement("option");
+        o.value = "file:" + name;
+        o.textContent = name;
+        group.appendChild(o);
+      });
+    }
+    // the name box is part of the page, because some phone previews block pop-up boxes
+    function newFile() {
+      document.getElementById("name-bar").style.display = "flex";
+      document.getElementById("name-message").textContent = "";
+      const box = document.getElementById("name-input");
+      box.value = "";
+      box.focus();
+    }
+    function closeNameBar() { document.getElementById("name-bar").style.display = "none"; }
+    function createFile() {
+      let name = document.getElementById("name-input").value.trim().replace(/\.box$/i, "").replace(/[^\p{L}\p{N}_ -]/gu, "").trim();
+      if (!name) { document.getElementById("name-message").textContent = "Type a name using letters or numbers."; return; }
+      name += ".box";
+      const files = readFiles();
+      const exists = Object.prototype.hasOwnProperty.call(files, name);
+      if (!exists) files[name] = "I ibrion I\n\n";
+      writeFiles(files);
+      closeNameBar();
+      listFiles();
+      picker.value = "file:" + name;
+      loadExample();
+      const out = document.getElementById("console-out");
+      if (exists) out.textContent = name + " already exists, so I opened it.";
+      if (!canSave) out.textContent = name + " is open, but this app cannot save it. Copy your code before closing.";
+      editor.focus();
+    }
+    // tap twice to delete: the first tap only asks (some phone apps block pop-ups)
+    let deleteAsked = "";
+    function resetDelete() { deleteAsked = ""; document.getElementById("delete-button").textContent = "🗑 Delete File"; }
+    function deleteFile() {
+      const name = currentName();
+      const out = document.getElementById("console-out");
+      document.getElementById("preview-frame").style.display = "none";
+      out.style.display = "block";
+      out.classList.remove("error");
+      if (!name) { out.textContent = "Open one of My files first. The examples cannot be deleted."; return; }
+      if (deleteAsked !== name) {
+        deleteAsked = name;
+        document.getElementById("delete-button").textContent = "Tap again to delete";
+        out.textContent = "Delete " + name + "? This cannot be undone.";
+        return;
+      }
+      const files = readFiles();
+      delete files[name];
+      writeFiles(files);
+      listFiles();
+      picker.value = "abdul";
+      loadExample();
+      out.style.display = "block";
+      out.textContent = name + " was deleted.";
+    }
+    function downloadFile() {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([editor.value], { type: "text/plain" }));
+      link.download = currentName() || picker.value + ".box";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+    editor.addEventListener("input", () => {
+      badLine = 0;
+      drawLines();
+      const name = currentName();
+      if (name) { const files = readFiles(); files[name] = editor.value; writeFiles(files); }
+    });
+    editor.addEventListener("scroll", () => { gutter.scrollTop = editor.scrollTop; });
+
+    function loadExample() {
+      resetDelete();
+      const key = picker.value;
+      const name = currentName();
+      editor.value = name ? readFiles()[name] || "" : EXAMPLES[key];
+      editor.scrollTop = 0;
+      badLine = 0;
+      drawLines();
+      if (name) {   // your own file: open it, and wait for you to press Run
+        document.getElementById("preview-frame").style.display = "none";
+        const out = document.getElementById("console-out");
+        out.style.display = "block";
+        out.classList.remove("error");
+        out.textContent = name + " is open. Changes are saved as you type.";
+      } else if (["counter", "nav", "saved", "get", "afrigig", "goat"].includes(key)) previewWeb();
+      else runCode();
+    }
+
+    function runCode() {
+      const src = document.getElementById("editor").value;
+      const outEl = document.getElementById("console-out");
+      const frame = document.getElementById("preview-frame");
+      document.getElementById("out-label").textContent = "Console Output";
+      frame.style.display = "none";
+      outEl.style.display = "block";
+      outEl.classList.remove("error");
+      markError("");
+
+      const lines = [];
+      try {
+        const ast = parse(tokenize(src));
+        const warnings = [];
+        typecheck(ast, warnings);
+        warnings.forEach(w => lines.push("Warning: " + w));
+        if (ast.length > 0 && ast[0].kind === "bare") {
+          lines.push("Bare file checked: it uses nothing that needs an operating system.");
+          lines.push("(Running bare code needs the bare compiler, which is not built yet.)");
+        } else {
+          const answers = document.getElementById("answers").value;
+          const queue = answers === "" ? [] : answers.split("\n");
+          run(ast, (line) => lines.push(line), (question) => {
+            const a = queue.length ? queue.shift() : window.prompt(question);
+            lines.push(question + " " + (a === null ? "(no answer: type it in the answers box)" : a));
+            return a;
+          });
+        }
+        outEl.textContent = lines.length ? lines.join("\n") : "(Program finished with no output)";
+      } catch (err) {
+        outEl.classList.add("error");
+        outEl.textContent = "ERROR: " + err.message;
+        markError(err.message);
+      }
+    }
+
+    function previewWeb() {
+      const src = document.getElementById("editor").value;
+      const outEl = document.getElementById("console-out");
+      const frame = document.getElementById("preview-frame");
+      document.getElementById("out-label").textContent = "Live Web Screen Preview";
+
+      try {
+        const ast = parse(tokenize(src));
+        typecheck(ast);
+        const html = compileToWeb(ast);
+        markError("");
+        outEl.style.display = "none";
+        frame.style.display = "block";
+        // show errors inside the preview instead of a blank white page, and bring the preview into view
+        const report = "<scr" + "ipt>window.onerror = function (m) { document.body.insertAdjacentText('afterbegin', 'Preview error: ' + m); };</scr" + "ipt>";
+        frame.srcdoc = html.replace("<head>", function () { return "<head>" + report; });
+        if (frame.scrollIntoView) setTimeout(function () { frame.scrollIntoView(); }, 50);
+      } catch (err) {
+        frame.style.display = "none";
+        outEl.style.display = "block";
+        outEl.classList.add("error");
+        outEl.textContent = "ERROR: " + err.message;
+        markError(err.message);
+      }
+    }
+
+    listFiles();
+    loadExample();
+  
+    // copy the language guide, ready to paste into an AI assistant
+    async function copyAIGuide() {
+      try {
+        const answer = await fetch("llms.txt");
+        if (!answer.ok) throw new Error("llms.txt was not found");
+        const prompt = "You are an expert Ibrion programmer. Follow these rules strictly to write valid .box code:\n\n" + await answer.text();
+        await navigator.clipboard.writeText(prompt);
+        alert("AI guide copied. Paste it into your AI assistant.");
+      } catch (e) {
+        alert("Could not copy the AI guide: " + e.message);
+        window.open("llms.txt", "_blank");
+      }
+    }
+  </script>
+</body>
+</html>

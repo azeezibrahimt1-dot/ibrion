@@ -1,0 +1,8 @@
+I ibrion I
+collect text who "Name?" required
+app "T2"
+screen Home {
+  column {
+    text "Hello {who}"
+  }
+}

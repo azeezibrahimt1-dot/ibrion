@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ibrion Playground</title>
+  <link rel="icon" type="image/png" href="images/ibrion_icon.png">
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
@@ -68,6 +69,7 @@
       </select>
       <button onclick="newFile()">＋ New File</button>
       <button onclick="downloadFile()">⬇ Download .box</button>
+      <button onclick="copyAIGuide()">🤖 Copy AI Guide</button>
       <button id="delete-button" onclick="deleteFile()">🗑 Delete File</button>
       <button class="run" onclick="runCode()">▶ Run Script</button>
       <button class="web" onclick="previewWeb()">🌐 Preview Screen</button>
@@ -863,6 +865,44 @@ function lines3d(shape, args, style, line) {
   return edges.map(([i, j]) => ({ shape: "line", args: [...corner(points[i]), ...corner(points[j])], style, line }));
 }
 
+// ---- 3D physics built into Ibrion. Written in Ibrion, so it works the same in terminal, web and Android.
+// A solid is [x, z, width, height, depth], standing on the ground.
+const PHYSICS3D = {
+  floor3d: `fn floor3d(solids, x, z) {
+  let top = 0
+  for b in solids {
+    if abs(x - b[0]) < b[2] / 2 + 0.3 and abs(z - b[1]) < b[4] / 2 + 0.3 and b[3] > top {
+      top = b[3]
+    }
+  }
+  return top
+}`,
+  blocked3d: `fn blocked3d(solids, x, y, z) {
+  for b in solids {
+    if abs(x - b[0]) < b[2] / 2 + 0.3 and abs(z - b[1]) < b[4] / 2 + 0.3 and y + 0.1 < b[3] {
+      return true
+    }
+  }
+  return false
+}`,
+  bounce3d: `fn bounce3d(speed, keep) {
+  if abs(speed) < 0.05 {
+    return 0
+  }
+  return 0 - speed * keep
+}`,
+  hit3d: `fn hit3d(x, y, z, tx, ty, tz, reach) {
+  return abs(x - tx) < reach and abs(z - tz) < reach and abs(y - ty) < 1
+}`,
+};
+// add only the physics functions a program calls and does not define itself
+function physics3dFor(tokens) {
+  const wanted = Object.keys(PHYSICS3D).filter((name) =>
+    tokens.some((t, i) => t.value === name && tokens[i + 1] && tokens[i + 1].type === "(") &&
+    !tokens.some((t, i) => t.type === "fn" && tokens[i + 1] && tokens[i + 1].value === name));
+  return wanted.flatMap((name) => parse(tokenize(PHYSICS3D[name] + "\n")));
+}
+
 function parse(tokens) {
   let pos = 0;
   let cloudUrl = "", cloudKey = ""; // set by cloud.connect("address", "publishable key")
@@ -1348,13 +1388,15 @@ function parse(tokens) {
         while (!check("}") && !check("eof")) {
           const t = next(), shape = t.value;
           if (shape === "for") {
-            const varName = expect("name", "write: for enemy in enemies { ... }").value;
+            let varName = expect("name", "write: for enemy in enemies { ... }").value, indexName = null;
+            if (check(",")) { next(); indexName = varName; varName = expect("name", "write: for i, enemy in enemies { ... }").value; }
             expect("in");
             const start = parseExpression();
             let end = null;
             if (check("to") || check(",")) { next(); end = parseExpression(); }
             expect("{");
-            items.push({ shape: "for", varName, start, end, items: canvasBody(), line: t.line });
+            if (indexName && end) throw new IbrionError("'for a, b in ...' goes over a list, text or map. For counting write: for i in 1 to 5", t.line);
+            items.push({ shape: "for", varName, indexName, start, end, items: canvasBody(), line: t.line });
           } else if (shape === "if") {
             const branches = [];
             let other = null;
@@ -1491,28 +1533,57 @@ function parse(tokens) {
       const style = parseStyle("canvas");
       expect("{");
       let cam = null, sun = null;
-      const models = [];
       const word = (w, hint) => { const t = next(); if (t.value !== w) throw new IbrionError(hint, t.line); };
       const nums = (n, hint) => { const a = []; for (let i = 0; i < n; i++) { if (i) expect(",", hint); a.push(parseExpression()); } return a; };
-      skipNewlines();
-      while (!check("}")) {
-        const t = next();
-        if (t.value === "camera3d") {
-          const h = "write: camera3d x, y, z lookAt x, y, z";
-          const eye = nums(3, h); word("lookAt", h); cam = eye.concat(nums(3, h));
-        } else if (t.value === "light") {
-          word("sun", "write: light sun 45, 60"); sun = nums(2, "write: light sun 45, 60");
-        } else if (t.value === "model") {
-          const h = 'write: model "models/player.glb", x, y, z rotate yaw';
-          const path = parseExpression(); expect(",", h);
-          const at = nums(3, h);
-          let yaw = null;
-          if (check("name") && peek().value === "rotate") { next(); yaw = parseExpression(); }
-          models.push({ path, at, yaw });
-        } else throw new IbrionError("Inside scene3d use camera3d, light sun or model", t.line);
+      // what can stand inside scene3d { }: camera, light, models, and for / if around models
+      const sceneBody = (top) => {
+        const items = [];
         skipNewlines();
-      }
-      expect("}");
+        while (!check("}") && !check("eof")) {
+          const t = next();
+          if (t.value === "camera3d" && top) {
+            const h = "write: camera3d x, y, z lookAt x, y, z";
+            const eye = nums(3, h); word("lookAt", h); cam = eye.concat(nums(3, h));
+          } else if (t.value === "light" && top) {
+            word("sun", "write: light sun 45, 60"); sun = nums(2, "write: light sun 45, 60");
+          } else if (t.value === "model") {
+            const h = 'write: model "models/player.glb", x, y, z rotate yaw';
+            const path = parseExpression(); expect(",", h);
+            const at = nums(3, h);
+            let yaw = null;
+            if (check("name") && peek().value === "rotate") { next(); yaw = parseExpression(); }
+            items.push({ shape: "model", path, at, yaw });
+          } else if (t.value === "for") {
+            let varName = expect("name", "write: for friend in friends { model ... }").value, indexName = null;
+            if (check(",")) { next(); indexName = varName; varName = expect("name", "write: for i, friend in friends { model ... }").value; }
+            expect("in");
+            const start = parseExpression();
+            let end = null;
+            if (check("to") || check(",")) { next(); end = parseExpression(); }
+            expect("{");
+            if (indexName && end) throw new IbrionError("'for a, b in ...' goes over a list, text or map. For counting write: for i in 1 to 5", t.line);
+            items.push({ shape: "for", varName, indexName, start, end, items: sceneBody(false), line: t.line });
+          } else if (t.value === "if") {
+            const branches = [];
+            let other = null;
+            const cond = parseExpression();
+            expect("{");
+            branches.push({ cond, items: sceneBody(false) });
+            for (;;) {
+              const save = pos;
+              skipNewlines();
+              if (check("elif")) { next(); const c = parseExpression(); expect("{"); branches.push({ cond: c, items: sceneBody(false) }); }
+              else if (check("else")) { next(); expect("{"); other = sceneBody(false); break; }
+              else { pos = save; break; }
+            }
+            items.push({ shape: "if", branches, other, line: t.line });
+          } else throw new IbrionError(top ? "Inside scene3d use camera3d, light sun, model, for or if" : "Inside for or if in scene3d use model, for or if", t.line);
+          skipNewlines();
+        }
+        expect("}");
+        return items;
+      };
+      const models = sceneBody(true);
       return { kind: "scene3dWidget", style, cam, sun, models, line };
     }
     if (check("name") && peek().value === "webview" && peek(1).type !== "{") {
@@ -2201,7 +2272,10 @@ function parse(tokens) {
     throw new IbrionError(`Unexpected token '${t.type}'`, t.line);
   }
 
-  return parseProgram();
+  const program = parseProgram();
+  // the expression inside "{...}" is left alone
+  if (program.length === 1 && program[0].kind === "exprStmt") return program;
+  return physics3dFor(tokens).concat(program);
 }
 
 // ============================================================
@@ -2446,6 +2520,7 @@ function typecheck(statements, warnings = [], isModule = false) {
                     if (sh.end && (!isCompatible("number", a) || !isCompatible("number", b))) throw new IbrionError("a range needs numbers", sh.line);
                     const inner = newEnv(cenv);
                     inner.vars.set(sh.varName, { type: sh.end ? "number" : "any", fixed: false });
+                    if (sh.indexName) inner.vars.set(sh.indexName, { type: "any", fixed: false });
                     checkShapes(sh.items, inner);
                   } else if (sh.shape === "if") {
                     sh.branches.forEach((br) => { inferExpr(br.cond, cenv); checkShapes(br.items, cenv); });
@@ -2501,7 +2576,25 @@ function typecheck(statements, warnings = [], isModule = false) {
             else if (w.kind === "scene3dWidget") {
               const need = (e, type) => { const got = inferExpr(e, wenv); if (!isCompatible(type, got)) throw new IbrionError(`scene3d needs a ${type} here, got ${got}`, w.line); };
               (w.cam || []).concat(w.sun || []).forEach((e) => need(e, "number"));
-              w.models.forEach((m) => { need(m.path, "text"); m.at.concat(m.yaw ? [m.yaw] : []).forEach((e) => need(e, "number")); });
+              const checkModels = (items, senv) => {
+                for (const m of items) {
+                  if (m.shape === "for") {
+                    const a = inferExpr(m.start, senv), b = m.end ? inferExpr(m.end, senv) : "number";
+                    if (m.end && (!isCompatible("number", a) || !isCompatible("number", b))) throw new IbrionError("a range needs numbers", m.line);
+                    const inner = newEnv(senv);
+                    inner.vars.set(m.varName, { type: m.end ? "number" : "any", fixed: false });
+                    if (m.indexName) inner.vars.set(m.indexName, { type: "any", fixed: false });
+                    checkModels(m.items, inner);
+                  } else if (m.shape === "if") {
+                    m.branches.forEach((br) => { inferExpr(br.cond, senv); checkModels(br.items, senv); });
+                    if (m.other) checkModels(m.other, senv);
+                  } else {
+                    const need2 = (e, type) => { const got = inferExpr(e, senv); if (!isCompatible(type, got)) throw new IbrionError(`scene3d needs a ${type} here, got ${got}`, w.line); };
+                    need2(m.path, "text"); m.at.concat(m.yaw ? [m.yaw] : []).forEach((e) => need2(e, "number"));
+                  }
+                }
+              };
+              checkModels(w.models, wenv);
             }
             else if (w.kind === "webviewWidget") {
               const at = inferExpr(w.src, wenv);
@@ -2541,6 +2634,7 @@ function typecheck(statements, warnings = [], isModule = false) {
             else if (w.kind === "platformWidget") checkWidgets(w.children, wenv);
             else if (w.kind === "useWidget") {
               const inner = newEnv(env);   // a widget sees its own inputs and global names, not the screen's states
+              inner.inScreen = true;       // go and back work inside a widget too
               w.args.forEach((a, k) => {
                 const at = inferExpr(a, wenv), p = w.params[k];
                 if (!isCompatible(p.type, at)) throw new IbrionError(`'${w.name}' expects ${p.type} for '${p.name}', got ${at}`, w.line);
@@ -3882,6 +3976,7 @@ ${webStyle(el, w.style, "text")}${parentVar}.appendChild(${el});
       const draw = (items) => items.map((sh) => {
         if (sh.shape === "for") {
           const id = idCounter++;
+          if (sh.indexName) return `for (const [${sh.indexName}, ${sh.varName}] of __entries(${emitExpr(sh.start)})) {\n${draw(sh.items)}\n}`;
           if (!sh.end) return `for (const ${sh.varName} of ${emitExpr(sh.start)}) {\n${draw(sh.items)}\n}`;
           return `for (let __i${id} = ${emitExpr(sh.start)}, __e${id} = ${emitExpr(sh.end)}, __s${id} = __i${id} <= __e${id} ? 1 : -1; __s${id} > 0 ? __i${id} <= __e${id} : __i${id} >= __e${id}; __i${id} += __s${id}) {\nconst ${sh.varName} = __i${id};\n${draw(sh.items)}\n}`;
         }
@@ -3981,8 +4076,17 @@ ${webStyle(el, w.style, "image")}${parentVar}.appendChild(${el});
     }
     if (w.kind === "scene3dWidget") {
       const el = `s3d_${idCounter++}`, list = (a, d) => a ? `[${a.map(emitExpr).join(", ")}]` : d;
-      const models = w.models.map((m) => `[${emitExpr(m.path)}, ${m.at.map(emitExpr).join(", ")}, ${m.yaw ? emitExpr(m.yaw) : "0"}]`).join(", ");
-      return `const ${el} = document.createElement("ib-scene3d");\n__scene3d(${el}, { cam: ${list(w.cam, "[0, 5, 10, 0, 1, 0]")}, sun: ${list(w.sun, "[45, 60]")}, models: [${models}] });\n${webStyle(el, w.style, "canvas")}${parentVar}.appendChild(${el});\n`;
+      const build = (items) => items.map((m) => {
+        if (m.shape === "for") {
+          const id = idCounter++;
+          if (m.indexName) return `for (const [${m.indexName}, ${m.varName}] of __entries(${emitExpr(m.start)})) {\n${build(m.items)}\n}`;
+          if (!m.end) return `for (const ${m.varName} of ${emitExpr(m.start)}) {\n${build(m.items)}\n}`;
+          return `for (let __i${id} = ${emitExpr(m.start)}, __e${id} = ${emitExpr(m.end)}, __s${id} = __i${id} <= __e${id} ? 1 : -1; __s${id} > 0 ? __i${id} <= __e${id} : __i${id} >= __e${id}; __i${id} += __s${id}) {\nconst ${m.varName} = __i${id};\n${build(m.items)}\n}`;
+        }
+        if (m.shape === "if") return m.branches.map((br) => `if (${emitExpr(br.cond)}) {\n${build(br.items)}\n}`).join(" else ") + (m.other ? ` else {\n${build(m.other)}\n}` : "");
+        return `__models.push([${emitExpr(m.path)}, ${m.at.map(emitExpr).join(", ")}, ${m.yaw ? emitExpr(m.yaw) : "0"}]);`;
+      }).join("\n");
+      return `const ${el} = document.createElement("ib-scene3d");\n{ const __models = [];\n${build(w.models)}\n__scene3d(${el}, { cam: ${list(w.cam, "[0, 5, 10, 0, 1, 0]")}, sun: ${list(w.sun, "[45, 60]")}, models: __models }); }\n${webStyle(el, w.style, "canvas")}${parentVar}.appendChild(${el});\n`;
     }
     if (w.kind === "webviewWidget") {
       const el = `web_${idCounter++}`;
@@ -5042,13 +5146,25 @@ ${screenDefs.join(",\n")}
     const __swipes = {};
     (function () {
       if (typeof document === "undefined" || !document.addEventListener) return;
-      let x = 0, y = 0;
+      const starts = {};   // one start point for each finger
       const go = function (d) { if (__swipes[d]) __swipes[d](); };
-      document.addEventListener("touchstart", function (e) { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+      document.addEventListener("touchstart", function (e) {
+        Array.from(e.changedTouches).forEach(function (t) {
+          // a finger on a button, box or joystick is not a swipe
+          let el = t.target, busy = false;
+          while (el && el !== document.body) { if (el.tagName === "BUTTON" || el.tagName === "INPUT" || (el.style && el.style.touchAction === "none")) busy = true; el = el.parentNode; }
+          if (!busy) starts[t.identifier] = { x: t.clientX, y: t.clientY };
+        });
+      }, { passive: true });
       document.addEventListener("touchend", function (e) {
-        const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
-        go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+        Array.from(e.changedTouches).forEach(function (t) {
+          const from = starts[t.identifier];
+          delete starts[t.identifier];
+          if (!from) return;
+          const dx = t.clientX - from.x, dy = t.clientY - from.y;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+          go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+        });
       });
       document.addEventListener("keydown", function (e) { if (e.key && e.key.indexOf("Arrow") === 0) go(e.key.slice(5).toLowerCase()); });
     })();
@@ -5123,10 +5239,22 @@ ${screenDefs.join(",\n")}
       __s3dRunning = true;
       const base = "https://cdn.jsdelivr.net/npm/three@0.160.0/";
       Promise.all([import(base + "+esm"), import(base + "examples/jsm/loaders/GLTFLoader.js/+esm")]).then(function (libs) {
-        const T = libs[0], loader = new libs[1].GLTFLoader(), live = new Map();
+        const T = libs[0], loader = new libs[1].GLTFLoader(), live = new Map(), files = new Map();
+        function file(path) {
+          if (!files.has(path)) files.set(path, new Promise(function (ok, no) { loader.load(path, ok, undefined, no); }));
+          return files.get(path);
+        }
         function start(el) {
-          const st = { renderer: new T.WebGLRenderer({ antialias: true, alpha: true }), scene: new T.Scene(), cam: new T.PerspectiveCamera(45, 1, 0.1, 500), sun: new T.DirectionalLight(0xffffff, 2.2), models: [], w: 0, h: 0 };
-          st.scene.add(st.sun, new T.HemisphereLight(0xffffff, 0x445544, 1.2));
+          const st = { renderer: new T.WebGLRenderer({ antialias: true, alpha: true }), scene: new T.Scene(), cam: new T.PerspectiveCamera(45, 1, 0.1, 500), sun: new T.DirectionalLight(0xffffff, 3), models: [], w: 0, h: 0 };
+          // soft real shadows and a haze far away
+          st.renderer.shadowMap.enabled = true;
+          st.renderer.shadowMap.type = T.PCFSoftShadowMap;
+          st.scene.fog = new T.Fog(0xbae6fd, 20, 48);
+          st.sun.castShadow = true;
+          st.sun.shadow.mapSize.set(1024, 1024);
+          st.sun.shadow.bias = -0.002;
+          Object.assign(st.sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 });
+          st.scene.add(st.sun, new T.HemisphereLight(0xffffff, 0x88aa77, 2.2));
           el.appendChild(st.renderer.domElement);
           live.set(el, st);
           return st;
@@ -5137,19 +5265,24 @@ ${screenDefs.join(",\n")}
           if (w !== st.w || h !== st.h) { st.w = w; st.h = h; st.renderer.setSize(w, h); st.cam.aspect = w / h; st.cam.updateProjectionMatrix(); }
           const c = spec.cam, az = spec.sun[0] * Math.PI / 180, up = spec.sun[1] * Math.PI / 180;
           st.cam.position.set(c[0], c[1], c[2]); st.cam.lookAt(c[3], c[4], c[5]);
-          st.sun.position.set(Math.cos(up) * Math.sin(az), Math.sin(up), Math.cos(up) * Math.cos(az));
+          st.sun.position.set(Math.cos(up) * Math.sin(az), Math.sin(up), Math.cos(up) * Math.cos(az)).multiplyScalar(30);
           spec.models.forEach(function (m, i) {
             let slot = st.models[i];
             if (!slot || slot.path !== m[0]) {
               if (slot) st.scene.remove(slot.node);
               const node = new T.Group();
-              slot = st.models[i] = { path: m[0], node: node };
+              slot = st.models[i] = { path: m[0], node: node, mixer: null };
+              const made = slot;
               st.scene.add(node);
-              loader.load(m[0], function (g) { node.add(g.scene); }, undefined, function () { el.setAttribute("title", "Could not load " + m[0]); console.log("Could not load " + m[0]); });
+              file(m[0]).then(function (g) { const copy = g.scene.clone(true); copy.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); node.add(copy);
+                if (g.animations.length) { made.mixer = new T.AnimationMixer(copy); g.animations.forEach(function (a) { made.mixer.clipAction(a).play(); }); } }).catch(function () { el.setAttribute("title", "Could not load " + m[0]); console.log("Could not load " + m[0]); });
             }
             slot.node.position.set(m[1], m[2], m[3]); slot.node.rotation.y = m[4] * Math.PI / 180;
           });
           while (st.models.length > spec.models.length) st.scene.remove(st.models.pop().node);
+          const now = performance.now(), dt = Math.min((now - (st.last || now)) / 1000, 0.1);
+          st.last = now;
+          st.models.forEach(function (m) { if (m.mixer) m.mixer.update(dt); });
           st.renderer.render(st.scene, st.cam);
         }
         (function frame() {
@@ -5645,6 +5778,20 @@ module.exports = {
 
     listFiles();
     loadExample();
+  
+    // copy the language guide, ready to paste into an AI assistant
+    async function copyAIGuide() {
+      try {
+        const answer = await fetch("llms.txt");
+        if (!answer.ok) throw new Error("llms.txt was not found");
+        const prompt = "You are an expert Ibrion programmer. Follow these rules strictly to write valid .box code:\n\n" + await answer.text();
+        await navigator.clipboard.writeText(prompt);
+        alert("AI guide copied. Paste it into your AI assistant.");
+      } catch (e) {
+        alert("Could not copy the AI guide: " + e.message);
+        window.open("llms.txt", "_blank");
+      }
+    }
   </script>
 </body>
 </html>

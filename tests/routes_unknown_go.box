@@ -1,0 +1,6 @@
+routes {
+  home: Home
+}
+screen Home {
+  button "x" on tap { go nowhere }
+}

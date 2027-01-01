@@ -1,0 +1,1 @@
+ERROR: [Line 4] calc in a style can only use numbers, sizes (like 2b, 50aw, 10ah), the constants pi, e, tau, phi, and + - * / ÷ × **

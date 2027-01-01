@@ -1,0 +1,20 @@
+# a special word becomes a variable when you declare it with /e/ ; after that you can write it plainly
+let /e/request = "what do you need"
+request = "I am smart"
+request = "who is this"
+print(request)
+print "Said: {request}"
+let /e/text = "hello"
+let /e/state = 3
+let /e/column = [1, 2]
+print "{text} {state} {column.length}"
+fn double(x) {
+  let /e/button = x * 2
+  return button
+}
+print double(4)
+m = { /e/text: 5, name: "n" }
+print m
+print m.text
+let /e/in = 7
+print in + 1

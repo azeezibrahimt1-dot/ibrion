@@ -1,0 +1,6 @@
+screen A {
+  state items = [1]
+  column {
+    list items size 20
+  }
+}

@@ -1,0 +1,7 @@
+routes {
+  home: Home
+  oops: Missing
+}
+screen Home {
+  text "hi"
+}

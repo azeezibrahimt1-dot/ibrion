@@ -1,0 +1,22 @@
+I ibrion I
+app "Media Demo"
+screen Home {
+  state x = 50
+  state y = 50
+  swipe left { x -= 10
+    sound "beep" }
+  swipe right { x += 10
+    sound "coin" }
+  swipe up { y -= 10
+    sound "win" }
+  swipe down { y += 10
+    sound "boom" }
+  text "Swipe to move the ball" size 24 font "Pacifico" animate fade
+  canvas {
+    rect 0, 0, 100, 100 color black
+    line 0, 90, 100, 90 color white
+    circle x, y, 8 color yellow
+    label 50, 10, "x {x}  y {y}" color white
+  }
+  button "Play sound" animate pulse on tap { sound "win" }
+}

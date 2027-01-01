@@ -1,0 +1,9 @@
+routes {
+  home: Home
+}
+screen Home {
+  text "hi"
+}
+screen Extra {
+  text "x"
+}

@@ -1,0 +1,6 @@
+screen A {
+  state n = 3
+  column {
+    text "x" size calc(n + 1)
+  }
+}

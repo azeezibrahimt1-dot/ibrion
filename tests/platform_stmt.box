@@ -1,0 +1,8 @@
+print "start"
+on web {
+  print "web only"
+}
+on android {
+  print "android only"
+}
+print "end"

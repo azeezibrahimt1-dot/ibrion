@@ -1,0 +1,4 @@
+m = { text: "hi", where: 5, get: 1 }
+print m.text
+print m.where
+print m.get

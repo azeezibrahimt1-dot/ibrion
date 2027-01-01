@@ -1,0 +1,15 @@
+app "Design"
+screen Home {
+  column padding 4aw gap 12 {
+    text "Design" size 28 bold animate fade
+    column padding 16 radius 16 shadow 8 gradient #10B981 #2563EB {
+      text "Gradient card" color white
+    }
+    button "Bordered" border 2 #F59E0B radius 12 shadow 4 on tap { sound "coin" }
+    link "My portfolio" "azeezibrahimt1-dot.github.io/azeez/"
+    box height 30ah border 1 gray {
+      text "Top" x 10 y 10
+      text "Moved" x 40aw y 15ah
+    }
+  }
+}

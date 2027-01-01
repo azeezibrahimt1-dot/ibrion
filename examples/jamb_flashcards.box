@@ -1,0 +1,85 @@
+I ibrion I
+# JAMB flashcards: study cards, add your own, and see how many you have studied.
+app "JAMB Flashcards"
+
+table Cards {
+  id: number
+  subject: text
+  question: text
+  answer: text
+}
+
+# The first time the app opens, put a few cards in.
+if len(find Cards) == 0 {
+  save Cards [
+    { subject: "Physics", question: "State Ohm's law", answer: "V = I x R" },
+    { subject: "Physics", question: "What is the SI unit of force?", answer: "The newton (N)" },
+    { subject: "Physics", question: "Speed of light in a vacuum?", answer: "3.0 x 10^8 m/s" },
+    { subject: "Maths", question: "Sum of the angles in a triangle?", answer: "180 degrees" },
+    { subject: "Maths", question: "Quadratic formula?", answer: "x = (-b +/- sqrt(b^2 - 4ac)) / 2a" },
+    { subject: "Chemistry", question: "Chemical symbol for sodium?", answer: "Na" },
+    { subject: "Chemistry", question: "pH of pure water at 25 C?", answer: "7" },
+    { subject: "English", question: "Plural of 'child'?", answer: "children" }
+  ]
+}
+
+routes {
+  study: Study
+  add: AddCard
+}
+
+screen Study {
+  saved state studied = 0
+  state cards = find Cards
+  state i = 0
+  state showAnswer = false
+  column padding 16 gap 12 {
+    image "images/jam_logo.png" alt "JAMB logo" width 120 height 120
+    text "Cards: {len(cards)}   Studied: {studied}" color gray
+    if len(cards) == 0 {
+      text "No cards yet. Add one!"
+    } else {
+      text "{cards[i].subject}" color blue bold
+      text "{cards[i].question}" size 24 bold
+      if showAnswer {
+        text "Answer: {cards[i].answer}" size 20 color green
+      }
+      row {
+        button "Show answer" background blue color white on tap { showAnswer = true }
+        button "Next" background green color white on tap {
+          showAnswer = false
+          studied = studied + 1
+          i = i + 1
+          if i >= len(cards) { i = 0 }
+        }
+      }
+      button "Random card" background purple color white on tap {
+        showAnswer = false
+        i = random(1, len(cards)) - 1
+      }
+    }
+    button "Add a card" background orange color white on tap { go add }
+  }
+}
+
+screen AddCard {
+  state subject = ""
+  state question = ""
+  state answer = ""
+  state message = ""
+  column {
+    input subject placeholder "Subject (for example Physics)" required
+    input question placeholder "Question" required
+    input answer placeholder "Answer" required
+    text "{message}" color red
+    button "Save card" background green color white on tap {
+      if subject != "" and question != "" and answer != "" {
+        save Cards { subject: subject, question: question, answer: answer }
+        back
+      } else {
+        message = "Please fill in all three boxes."
+      }
+    }
+    button "Back" on tap { back }
+  }
+}

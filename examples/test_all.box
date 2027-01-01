@@ -1,0 +1,137 @@
+I ibrion I
+app "Ibrion Test"
+needs camera, location, notifications
+cloud.connect("https://vfxqafkfypucdmgljrht.supabase.co", "sb_publishable_H7ODQ72rlpmLxuq2IGoskg_V_l2wO6l")
+
+routes {
+  home: Home
+  people: People
+  calls: Calls
+  mesh: Mesh
+  phone: Phone
+  chat: Chat
+}
+
+screen Home {
+  state email = ""
+  state password = ""
+  state name = ""
+
+  text "Ibrion Test" size 26 bold
+  button "Offline mesh" on tap { go Mesh }
+  button "Phone features" on tap { go Phone }
+  input email placeholder "Email"
+  input password placeholder "Password" hidden
+  input name placeholder "Your name (first time)"
+  button "Log in" on tap {
+    try {
+      if cloud.login(trim(email), password) != none {
+        cloud.enablePush()
+        if trim(name) != "" {
+          try { cloud.save("profiles", { name: trim(name) }) } catch {
+          }
+        }
+        go People(rows: cloud.find("profiles", "name", 100))
+      }
+    } catch e { toast "{e}" }
+  }
+  button "Sign up" on tap {
+    try {
+      cloud.signup(trim(email), password)
+      toast "Confirm your email, then log in"
+    } catch e { toast "{e}" }
+  }
+}
+
+screen People(rows: list) {
+  text "People" size 22 bold
+  button "Voice and video calls" on tap { go Calls }
+  list rows as p {
+    if p.id != cloud.myId() {
+      button "{p.name}" on tap { go Chat(them: p.id, name: p.name) }
+    }
+  }
+}
+
+screen Chat(them: text, name: text) {
+  state me = cloud.myId()
+  state room = ""
+  state rows = []
+  state message = ""
+  state loaded = false
+
+  every 1 {
+    if not loaded {
+      loaded = true
+      if me < them { room = "{me}_{them}" } else { room = "{them}_{me}" }
+      try { rows = reverse(cloud.find("messages", "-id", 200, { chat: room })) } catch e { toast "{e}" }
+    }
+  }
+
+  receive "chat:{them}:{cloud.myId()}" as ping {
+    try { rows = reverse(cloud.find("messages", "-id", 200, { chat: room })) } catch e { toast "{e}" }
+  }
+
+  text "{name}" size 22 bold
+  list rows as m {
+    if m.sender == me {
+      text "Me: {m.body}" color blue
+    } else {
+      text "{name}: {m.body}"
+    }
+  }
+  input message placeholder "Message"
+  button "Send" on tap {
+    if trim(message) != "" {
+      try {
+        cloud.save("messages", { receiver: them, body: trim(message) })
+        message = ""
+        cloud.send("chat:{me}:{them}", { new: true })
+        rows = reverse(cloud.find("messages", "-id", 200, { chat: room }))
+      } catch e { toast "{e}" }
+    }
+  }
+}
+
+screen Calls {
+  state me = ""
+  state friend = ""
+  input me placeholder "My call name"
+  button "Go online" on tap { cloud.listen(me) }
+  input friend placeholder "Friend's call name"
+  button "Voice call" on tap { cloud.call(friend) }
+  button "Video call" on tap { cloud.videoCall(friend) }
+  text "Call: {cloud.callStatus()}"
+  if cloud.callStatus() == "incoming" {
+    text "{cloud.caller()} is calling you"
+    button "Pick up" on tap { cloud.answer() }
+  }
+  callvideo
+  button "Hang up" on tap { cloud.hangup() }
+}
+
+screen Mesh {
+  state me = ""
+  state message = ""
+  input me placeholder "My name"
+  button "Start mesh" on tap { mesh.start(me) }
+  text "Phones connected: {mesh.peers()}"
+  input message placeholder "Message"
+  button "Send" on tap {
+    mesh.send(message)
+    message = ""
+  }
+  text "{mesh.messages()}"
+}
+
+screen Phone {
+  state photo = none
+  state place = none
+  saved state taps = 0
+  button "Saved counter: {taps}" on tap { taps = taps + 1 }
+  button "Notify me" on tap { notify "Hello from Ibrion" }
+  button "Take photo" on tap { photo = camera.take() }
+  if photo != none { image photo }
+  button "Where am I" on tap { place = location.get() }
+  if place != none { text "{place}" }
+}

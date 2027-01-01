@@ -1,0 +1,2 @@
+request text pass "Password?" required hidden
+print "len {len(pass)}"

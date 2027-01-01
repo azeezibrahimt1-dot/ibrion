@@ -1,0 +1,1 @@
+ERROR: [Line 5] 'camera.take()' is used, but 'camera' is not listed. Add this at the top of the app: needs camera

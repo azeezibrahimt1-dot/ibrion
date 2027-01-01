@@ -1,0 +1,16 @@
+fn double(n) {
+  return n * 2
+}
+fn isBig(n) {
+  return n > 2
+}
+fn add(a, b) {
+  return a + b
+}
+nums = [1, 2, 3]
+print map(nums, double)
+print filter(nums, isBig)
+print reduce(nums, add, 0)
+print any(nums, isBig)
+print all(nums, isBig)
+print map(["a", "b"], double)

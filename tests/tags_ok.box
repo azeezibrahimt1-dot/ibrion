@@ -1,0 +1,13 @@
+screen Home {
+  state count = 0
+  state name = "Ade"
+  <column>
+    <text>Hello {name}, count {count}</text>
+    <input bind={name} placeholder="Your name" />
+    <button onTap={ count = count + 1 }>Add</button>
+    <list items={[1, 2]} as="n">
+      <text>Row {n}</text>
+    </list>
+  </column>
+}
+print "tags ok"

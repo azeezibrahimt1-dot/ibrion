@@ -1,0 +1,1 @@
+ERROR: [Line 1] Unknown device feature 'wifi'. Use one of: camera, microphone, location, notifications, contacts

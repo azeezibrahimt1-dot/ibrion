@@ -1,0 +1,3 @@
+print startsWith("hello", "he")
+print endsWith("hello", "llo")
+print endsWith("hello", "he")

@@ -1,0 +1,13 @@
+print len([1, 2, 3])
+print len("abcd")
+print len({ a: 1, b: 2 })
+print str(5) + "!"
+print number("42") + 1
+items = ["a", "b", "c"]
+gone = items.remove(1)
+print gone
+print items
+fn len(x) {
+  return 99
+}
+print len([1])

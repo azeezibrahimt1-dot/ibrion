@@ -1,0 +1,1 @@
+ERROR: [Line 4] 'request camera' is used, but 'camera' is not listed. Add this at the top of the app: needs camera

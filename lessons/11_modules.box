@@ -1,0 +1,5 @@
+# Lesson 11: using code from another file
+import lib_shapes
+print lib_shapes.area(6)
+print lib_shapes.pi
+# lib_shapes.square(6) would be an error: 'square' is private

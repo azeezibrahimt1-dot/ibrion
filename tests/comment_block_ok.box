@@ -1,0 +1,18 @@
+print "start"
+! let /e/request = input("what do you need" )
+ request = "I am smart"
+request="who is this"
+print({request})
+!
+print "middle"
+? this one uses a question mark
+ and runs several lines
+ print "never printed"
+?
+!vat = 5
+! one line comment !
+? another one-line comment ?
+  ! indented start of a comment
+  print "hidden"
+  !
+print "end {vat}"

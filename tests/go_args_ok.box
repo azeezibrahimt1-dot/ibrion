@@ -1,0 +1,8 @@
+screen Home {
+  button "Open" on tap { go Details(id: 5, label: "five") }
+}
+screen Details(id: number, label: text) {
+  text "Item {id}: {label}"
+  button "Back" on tap { back }
+}
+print "ok"

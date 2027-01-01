@@ -1,0 +1,10 @@
+app "Styles"
+screen Home {
+  state name = ""
+  column padding 4aw gap 10 {
+    text "Sign up" font-size 24 bold width 90aw center
+    input name placeholder "Name" width 80aw height 8ah margin 4 radius 12
+    button "Join" width 80aw height 7ah margin 6 radius 20 padding 4 background #10B981 color white fontsize 18 on tap { toast "Hi {name}" }
+    row height 10ah margin 2 radius 8 background gray { text "Row" }
+  }
+}

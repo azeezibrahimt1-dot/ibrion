@@ -1,0 +1,7 @@
+print upper("ab")
+print lower("AB")
+print "[" + trim("  x ") + "]"
+print replace("a-b-c", "-", "+")
+print split("a,b,c", ",")
+print join([1, 2, 3], "-")
+print join(["a", "b"])
